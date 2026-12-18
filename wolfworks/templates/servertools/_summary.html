@@ -1,0 +1,79 @@
+{% set typical = plan.running_watts %}
+{% set peak = plan.peak_watts %}
+{% set planned = plan.planned_watts %}
+{% set margin = plan.margin_watts %}
+{% set state = "over" if margin < 0 else "equal" if margin == 0 else "under" %}
+{% set periods = plan.energy_costs %}
+{% macro money(cost) -%}
+    {%- if 0 < cost * 100 < 0.5 -%}&lt;$0.01
+    {%- else -%}${{ fmt(cost) }}
+    {%- endif -%}
+{%- endmacro %}
+<section class="rack-panel circuit-panel {{ state }}">
+    <div class="rack-heading">
+        <h2>Circuit load</h2>
+        <strong class="rack-state">{{ plan.capacity_status }}</strong>
+    </div>
+    <div class="rack-main-value">
+        <strong>{{ fmt(plan.amps(planned)) }} A</strong>
+        <span>planned · {{ fmt(plan.target_amps) }} A target</span>
+    </div>
+    <div class="circuit-meter" aria-hidden="true">
+        {% set scale = [planned, plan.rated_watts] | max %}
+        {% for kind, amount in [("typical", typical), ("peak", peak - typical), ("reserve", plan.reserve_watts)] %}
+        <span class="segment-{{ kind }}" style="width: {{ '%.6f'|format(100 * amount / scale) }}%"></span>
+        {% endfor %}
+        {% if plan.limit_percent < 100 or planned <= plan.rated_watts %}<i class="target-mark" style="left: {{ '%.6f'|format(100 * plan.target_watts / scale) }}%" title="Circuit target"></i>{% endif %}
+        {% if planned > plan.rated_watts %}<i class="rating-mark" style="left: {{ '%.6f'|format(100 * plan.rated_watts / scale) }}%" title="Circuit rating"></i>{% endif %}
+    </div>
+    <div class="meter-key">
+        {% if plan.limit_percent < 100 %}<span>Target {{ plan.limit_percent }}%</span>{% endif %}
+        <span class="{{ 'rating-mark' if planned > plan.rated_watts else 'meter-end' if plan.limit_percent < 100 }}">{{ 'Target and rating' if plan.limit_percent == 100 else 'Full rating' }} {{ plan.circuit_amps }} A</span>
+    </div>
+    <table class="rack-table circuit-figures" aria-label="Current and circuit utilization">
+        <thead><tr><th scope="col">Load</th><th scope="col">Watts</th><th scope="col">Amps</th><th scope="col">Of rating</th></tr></thead>
+        <tbody>
+            {% for label, kind, amount in [("Typical", "typical", typical), ("Peak", "peak", peak), ("Planned", "reserve", planned)] %}
+            <tr>
+                <th scope="row"><i class="segment-{{ kind }}"></i>{{ label }}</th>
+                <td>{{ fmt(amount).removesuffix('.00') }}</td>
+                <td>{{ fmt(plan.amps(amount)) }}</td>
+                <td>{{ fmt(plan.utilization(amount), 1) }}%</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p class="rack-margin">
+        {% if margin == 0 %}The planned load exactly matches the circuit target.
+        {% else %}{{ fmt(margin|abs).removesuffix('.00') }} W ({{ fmt(plan.amps(margin|abs)) }} A) {{ "above" if margin < 0 else "below" }} the target.{% endif %}
+        {% if planned > plan.rated_watts %}The plan exceeds the full {{ fmt(plan.circuit_amps).removesuffix('.00') }} A rating by {{ fmt(plan.amps(planned - plan.rated_watts)) }} A.{% endif %}
+    </p>
+    <p class="rack-help">The plan includes {{ fmt(plan.reserve_watts).removesuffix('.00') }} W of headroom and totals {{ fmt(plan.planned_va).removesuffix('.00') }} VA at the selected power factor.</p>
+    <form class="ups-transfer" method="post" target="_blank" rel="noopener"
+          action="{{ url_for('servertools.ups_runtime') }}">
+        <input type="hidden" name="from_rack" value="1">
+        <input type="hidden" name="typical" value="{{ typical }}">
+        <input type="hidden" name="peak" value="{{ peak }}">
+        <input type="hidden" name="power_factor" value="{{ plan.power_factor }}">
+        <input type="hidden" name="headroom" value="{{ plan.headroom }}">
+        <button type="submit">Estimate UPS runtime <span aria-hidden="true">↗</span></button>
+        <small>Opens these loads in a new tab.</small>
+    </form>
+</section>
+
+<section class="rack-panel operating-panel">
+    <h2>Energy, cost &amp; heat</h2>
+    <dl class="rack-metrics">
+        <div><dt>Average monthly cost</dt><dd>{{ money(periods[1][2]) }}</dd></div>
+        <div><dt>Typical heat output</dt><dd>{{ fmt(plan.running_heat, 0) }} <span>BTU/h</span></dd></div>
+    </dl>
+    <table class="rack-table" aria-label="Estimated energy and operating costs">
+        <thead><tr><th scope="col">Period</th><th scope="col">Energy (kWh)</th><th scope="col">Cost (USD)</th></tr></thead>
+        <tbody>
+            {% for period, energy, cost in periods %}
+            <tr><th scope="row">{{ period }}</th><td>{{ fmt(energy) }}</td><td>{{ money(cost) }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p class="rack-help">Costs use typical watts and each row’s run hours over 365 days. Peak heat is {{ fmt(plan.peak_heat, 0) }} BTU/h. Headroom adds no energy or heat.</p>
+</section>

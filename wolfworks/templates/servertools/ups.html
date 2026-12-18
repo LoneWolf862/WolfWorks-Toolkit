@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}UPS Runtime Estimator | WolfWorks Engineering Toolkit{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/rack_power.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ups.css') }}">
+{% endblock %}
+
+{% macro field(key, label, low, high, placeholder="", optional=false) %}
+<label>{{ label }}
+    <input name="{{ key }}" type="number" step="any" inputmode="decimal" min="{{ low }}" max="{{ high }}"
+           value="{{ values[key] }}" placeholder="{{ placeholder }}" {% if not optional %}required{% endif %}>
+</label>
+{% endmacro %}
+
+{% block content %}
+<div class="rack-tool ups-tool">
+    {% include "servertools/_tabs.html" %}
+    <div class="rack-intro">
+        <div>
+            <h1>UPS Runtime Estimator</h1>
+            <p>Estimate battery time at typical and peak loads, then set aside time for shutdown.</p>
+        </div>
+        <div class="rack-actions">
+            <button type="button" id="print-ups" hidden {% if not result %}disabled{% endif %}>Print</button>
+        </div>
+    </div>
+    {% if from_rack %}
+    <p class="ups-import">Loaded your rack totals, power factor and headroom. The UPS and shutdown settings are examples. Adjust the loads if only part of the rack uses battery backup.</p>
+    {% endif %}
+    <div class="ups-grid">
+        <form id="ups-form" method="post" action="#ups-output" autocomplete="off">
+            <section class="rack-panel">
+                <h2>Protected load</h2>
+                <p class="rack-help">Enter AC watts drawn by the equipment on battery-backed outlets. Leave peak blank to use the typical load.</p>
+                <div class="ups-fields">
+                    {{ field("typical", "Typical load (W)", 0, max_load) }}
+                    {{ field("peak", "Peak load (W)", 0, max_load, "Same as typical", true) }}
+                    {{ field("power_factor", "Load power factor", 0.01, 1) }}
+                    {{ field("headroom", "Headroom (%)", 0, 200) }}
+                </div>
+                <p class="rack-help">Headroom adds spare capacity to the peak for sizing. It does not draw battery power.</p>
+            </section>
+
+            <section class="rack-panel">
+                <h2>UPS &amp; batteries</h2>
+                <label for="ups-profile">Runtime data</label>
+                <select id="ups-profile" name="profile" required>
+                    {% if values.profile not in profiles and values.profile not in ("curve", "energy") %}
+                    <option value="" selected>Choose a data source</option>
+                    {% endif %}
+                    <optgroup label="Manufacturer examples">
+                        {% for key, model in profiles.items() %}
+                        <option value="{{ key }}" {% if values.profile == key %}selected{% endif %}>{{ model.label }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    <optgroup label="Your UPS">
+                        <option value="curve" {% if values.profile == "curve" %}selected{% endif %}>Custom runtime table</option>
+                        <option value="energy" {% if values.profile == "energy" %}selected{% endif %}>Usable battery energy (Wh)</option>
+                    </optgroup>
+                </select>
+                <p class="rack-help" id="ups-examples">The example curves are specific to the listed Eaton models and batteries. For a different UPS, use its own runtime data.</p>
+                <noscript><p class="rack-help">Fill only the fields for your chosen data source. Manufacturer examples include both ratings.</p></noscript>
+                <fieldset data-profiles="curve energy">
+                    <legend>Output ratings</legend>
+                    <div class="ups-fields">
+                        {{ field("rated_w", "Rated watts (W)", 0.01, 10000000, "", true) }}
+                        {{ field("rated_va", "Rated volt-amps (VA)", 0.01, 10000000, "", true) }}
+                    </div>
+                </fieldset>
+                <fieldset data-profiles="curve">
+                    <legend>Custom runtime table</legend>
+                    <label for="ups-points">Load (W), runtime (min)</label>
+                    <textarea id="ups-points" name="curve" rows="4" maxlength="{{ max_curve_length }}"
+                              placeholder="250, 40&#10;500, 17&#10;1000, 6" spellcheck="false">{{ values.curve }}</textarea>
+                    <p class="rack-help">Paste 2–{{ max_points }} rows from one battery configuration. Separate watts and minutes with a comma, tab or space. Omit headings and units.</p>
+                </fieldset>
+                <fieldset data-profiles="energy">
+                    <legend>Battery energy</legend>
+                    <div class="ups-fields">
+                        {{ field("battery_wh", "Usable energy (Wh)", 0.01, 100000000, "", true) }}
+                        {{ field("efficiency", "Net efficiency (%)", 0.01, 100, "", true) }}
+                    </div>
+                    <p class="rack-help">Use energy available at this load down to the UPS cutoff. For DC watt-hours, include conversion and standby losses in efficiency. For measured AC watt-hours, use 100%. Nominal battery capacity alone can overstate runtime.</p>
+                </fieldset>
+                <div class="ups-fields">
+                    {{ field("shutdown", "Shutdown time (min)", 0, 100000) }}
+                    {{ field("reduction", "Runtime reduction (%)", 0, 100) }}
+                </div>
+                <p class="rack-help">Set the time needed to shut down. Use reduction to test a shorter runtime, for example 20% less than the chart.</p>
+                <div class="rack-actions">
+                    <button type="submit">Estimate runtime</button>
+                    <a href="{{ url_for('servertools.ups_runtime') }}">Reset example</a>
+                </div>
+                {% include "_auto_update.html" %}
+                <small>The toolkit does not save these values.</small>
+            </section>
+        </form>
+
+        <div id="ups-output" tabindex="-1">
+            <p class="rack-notice" id="ups-pending" role="status" hidden>Inputs changed. Select Estimate runtime to update the results.</p>
+            {% if error %}
+            <section class="rack-panel" id="ups-error">
+                <h2>Check your inputs</h2>
+                <p class="error" role="alert">{{ error }}</p>
+                <a href="#ups-form">Edit load and UPS settings</a>
+            </section>
+            {% else %}
+            <div id="ups-results">{% include "servertools/_ups_results.html" %}</div>
+            {% endif %}
+        </div>
+    </div>
+    {% if result and result.profile.curve %}{% include "servertools/_ups_curve.html" %}{% endif %}
+    <details class="rack-method">
+        <summary>How the estimates work</summary>
+        <ul>
+            <li>Both scenarios assume constant AC load at the selected power factor. Apparent power in VA equals watts divided by power factor. The estimator checks both ratings before rounding and withholds runtime for an overloaded scenario.</li>
+            <li>Runtime tables use the exact value at each listed wattage and a straight line between neighboring points. Large gaps can make estimates less reliable. There is no estimate beyond either end of a table.</li>
+            <li>Energy mode estimates minutes as 60 × usable Wh × (efficiency ÷ 100) ÷ watts. It assumes the same usable energy and net efficiency at both loads. A measured runtime table better captures how a battery behaves at different loads.</li>
+            <li>The reduction percentage applies once to estimated minutes. The remaining time before shutdown is that reduced runtime minus shutdown time, with a minimum of zero. A shortfall means the estimated runtime cannot cover the requested shutdown time.</li>
+        </ul>
+    </details>
+    <p class="rack-footnote">For planning only. Charge level, temperature, battery age and load changes affect runtime. Check the exact UPS model, voltage, surge limits and battery configuration. Verify shutdown timing on the actual system before relying on it.</p>
+</div>
+<script type="module" src="{{ url_for('static', filename='js/ups.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/auto_update.js') }}"></script>
+{% endblock %}

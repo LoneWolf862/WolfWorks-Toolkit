@@ -1,0 +1,73 @@
+{% set partial = request.method == 'POST' and request.headers.get('X-Toolkit-Result') == '1' %}
+{% extends "electrical/_fragment.html" if partial else "base.html" %}
+{% block title %}{{ heading }} | WolfWorks Engineering Toolkit{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/electrical.css') }}">
+{% endblock %}
+
+{% macro field(id, label, example, required=true) %}
+<div>
+    <label for="{{ id }}">{{ label }}</label>
+    <input type="text" name="{{ id }}" id="{{ id }}" value="{{ request.form.get(id, '') }}"
+           data-example="{{ example }}" placeholder="e.g. {{ example }}" {% if required %}required{% endif %}>
+</div>
+{% endmacro %}
+
+{% macro actions() %}
+<div class="calculate-actions">
+    <button type="submit">Calculate</button>
+    <a href="{{ url_for(request.endpoint) }}">Clear</a>
+</div>
+{% endmacro %}
+
+{% macro reading(label, value) %}
+<div class="reading">
+    <span>{{ label }}</span>
+    <strong data-copy>{{ value }}</strong>
+</div>
+{% endmacro %}
+
+{% macro metric(label, value) %}
+<div><dt>{{ label }}</dt><dd data-copy>{{ value }}</dd></div>
+{% endmacro %}
+
+{% block content %}
+<h1>{{ heading }}</h1>
+<p>{{ intro }}</p>
+<div class="calculator-layout workbench">
+    <section class="calculator-panel inputs">
+        <div class="panel-heading">
+            <h2>Inputs</h2>
+            <button type="button" class="example needs-js" id="example">Use example</button>
+        </div>
+        {% block inputs %}{% endblock %}
+        <label class="live-mode needs-js">
+            <input type="checkbox" id="live-mode">
+            Update results as I type
+        </label>
+        <small class="needs-js">Calculations run on the server.</small>
+    </section>
+    <section class="calculator-panel readings" id="results" tabindex="-1">
+        <div class="panel-heading">
+            <h2>Results</h2>
+            <span id="live-status" class="needs-js">Live</span>
+        </div>
+        <div id="live-output" aria-live="polite" aria-atomic="true">
+            {% block output %}
+            <div data-output>
+                {% if error %}
+                <div class="error" role="alert"><strong>Error:</strong> {{ error }}</div>
+                {% elif result %}
+                <section class="result">{% block readings %}{% endblock %}</section>
+                {% else %}
+                <p class="result-prompt">{{ prompt|default("Enter the values or try an example to see the result.") }}</p>
+                {% endif %}
+                {% block diagram %}{% endblock %}
+            </div>
+            {% endblock %}
+        </div>
+    </section>
+</div>
+{% block scripts %}{% endblock %}
+<script defer src="{{ url_for('static', filename='js/calculator.js') }}"></script>
+{% endblock %}

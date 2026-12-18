@@ -1,0 +1,80 @@
+{% extends "networking/base.html" %}
+{% from "networking/_common.html" import network_input, growth_input, export_button %}
+{% set page_title = "VLAN Planner" %}
+{% set introduction = "Give each VLAN a device count. The planner assigns the largest subnets first and reserves the first usable address for each gateway." %}
+{% set submit_label = "Build plan" %}
+
+{% macro vlan_row(vlan_id="", name="", devices="") %}
+<div class="vlan-input">
+    <input type="number" min="1" max="4094" step="1" name="vlan_id" value="{{ vlan_id }}"
+           placeholder="10" aria-label="VLAN ID" inputmode="numeric">
+    <input type="text" name="name" maxlength="60" value="{{ name }}" placeholder="Office" aria-label="VLAN name">
+    <input type="number" min="1" max="4294967293" step="1" name="devices" value="{{ devices }}"
+           placeholder="50" aria-label="Devices" inputmode="numeric">
+    <button type="button" class="remove-vlan" aria-label="Remove VLAN" title="Remove VLAN" hidden>×</button>
+</div>
+{% endmacro %}
+
+{% block inputs %}
+    {{ network_input(fields.network) }}
+    {{ growth_input(fields.growth) }}
+    <fieldset class="vlan-entries">
+        <legend>VLANs</legend>
+        <div class="vlan-labels" aria-hidden="true"><span>ID</span><span>Name</span><span>Devices</span></div>
+        <div id="vlan-rows" data-limit="{{ max_vlans }}">
+            {% for vlan_id, name, devices in rows %}{{ vlan_row(vlan_id, name, devices) }}{% endfor %}
+        </div>
+        <template id="vlan-template">{{ vlan_row() }}</template>
+        <button type="button" id="add-vlan" hidden>+ Add VLAN</button>
+        <small>Use unique IDs from 1 to 4094. Exclude gateways from device counts. Blank rows are ignored.</small>
+    </fieldset>
+{% endblock %}
+
+{% block results %}
+<section class="network-panel">
+    <div class="net-heading">
+        <div><h2>Address plan for {{ plan.parent }}</h2>
+            <strong class="network-value">{{ "{:,}".format(plan.remaining) }} unallocated</strong>
+        </div>
+        {{ export_button() }}
+    </div>
+    <p class="net-equation">{{ "{:,}".format(plan.allocated) }} of {{ "{:,}".format(plan.parent.num_addresses) }} addresses allocated across {{ plan.vlans|length }} VLAN{{ "s" if plan.vlans|length != 1 else "" }}</p>
+
+    <div class="allocation-map" aria-hidden="true">
+        {% for vlan in plan.vlans %}
+        <span class="segment shade-{{ loop.index0 % 5 }}" style="flex-grow: {{ vlan.lan.size }}"
+              title="{{ vlan.name }} · {{ vlan.block.network }}">
+            {% if vlan.lan.size / plan.parent.num_addresses >= 0.2 %}{{ vlan.vlan_id }}{% endif %}
+        </span>
+        {% endfor %}
+        {% if plan.remaining %}<span class="segment unallocated" style="flex-grow: {{ plan.remaining }}" title="Unallocated"></span>{% endif %}
+    </div>
+
+    <div class="table-scroll" role="region" aria-label="VLAN subnets and device ranges" tabindex="0">
+        <table class="network-table vlan-table">
+            <thead><tr>
+                <th scope="col">VLAN</th><th scope="col">Subnet</th><th scope="col">Gateway</th>
+                <th scope="col">Device range</th><th scope="col">Spare</th>
+            </tr></thead>
+            <tbody>
+                {% for vlan in plan.vlans %}
+                <tr>
+                    <th scope="row"><i class="shade-{{ loop.index0 % 5 }}"></i>{{ vlan.vlan_id }}
+                        <small>{{ vlan.name }}</small></th>
+                    <td data-label="Subnet">{{ vlan.block.network }}<small>{{ vlan.block.network.netmask }}</small></td>
+                    <td data-label="Gateway">{{ vlan.block.first }}</td>
+                    <td data-label="Device range">{{ vlan.block.first + 1 }}<small>to {{ vlan.block.last }}</small></td>
+                    <td data-label="Spare hosts">{{ "{:,}".format(vlan.lan.spare) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <small>Spare hosts exclude planned growth and the gateway. The device range includes spare hosts.</small>
+    {% if plan.remaining %}
+        <h3>Unallocated blocks</h3>
+        <ul class="free-blocks">{% for network in plan.unused_networks %}<li>{{ network }}</li>{% endfor %}</ul>
+    {% endif %}
+    <p class="network-note">This plan assumes an empty parent network. Check existing subnets and static addresses before applying it.</p>
+</section>
+{% endblock %}

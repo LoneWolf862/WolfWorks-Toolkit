@@ -1,108 +1,47 @@
-{% extends "base.html" %}
+{% extends "electrical/_calculator.html" %}
+{% set heading = "Ohm's Law Calculator" %}
+{% set intro = "Enter any two known values to calculate the other two." %}
+{% set prompt = "Enter two values to complete the circuit." %}
+{% set quantities = [
+    ("voltage", "Voltage", "V", "12 V"),
+    ("current", "Current", "A", "20 mA"),
+    ("resistance", "Resistance", "Ω", "1 kΩ"),
+    ("power", "Power", "W", "250 mW")
+] %}
 
-{% block title %}Ohm's Law Calculator | WolfWorks Engineering Toolkit{% endblock %}
-
-{% block content %}
-
-<h1>Ohm's Law Calculator</h1>
-
-<p>
-    Enter exactly two known values. The remaining electrical
-    quantities will be calculated automatically.
-</p>
-
-<form method="POST">
-
-    <div>
-        <label for="voltage">Voltage (V)</label>
-        <input
-            type="number"
-            step="any"
-            id="voltage"
-            name="voltage"
-        >
-    </div>
-
-    <div>
-        <label for="current">Current (A)</label>
-        <input
-            type="number"
-            step="any"
-            id="current"
-            name="current"
-        >
-    </div>
-
-    <div>
-        <label for="resistance">Resistance (Ω)</label>
-        <input
-            type="number"
-            step="any"
-            id="resistance"
-            name="resistance"
-        >
-    </div>
-
-    <div>
-        <label for="power">Power (W)</label>
-        <input
-            type="number"
-            step="any"
-            id="power"
-            name="power"
-        >
-    </div>
-
-    <button type="submit">Calculate</button>
-
+{% block inputs %}
+<form method="POST" id="ohms-form">
+    {% for key, label, unit, example in quantities %}
+    {{ field(key, label ~ ' (' ~ unit ~ ')', example, false) }}
+    {% endfor %}
+    <small>Use base units or prefixes such as m, k and M.</small>
+    {{ actions() }}
 </form>
+{% endblock %}
 
-
-{% if error %}
-
-<div class="error">
-    <strong>Error:</strong>
-    {{ error }}
+{% block readings %}
+<div class="reading-grid">
+    {% for key, label, unit, example in quantities if not request.form.get(key, '').strip() %}
+    {{ reading(label, result[key]|engineering(unit)) }}
+    {% endfor %}
 </div>
+<dl class="metrics">
+    {% for key, label, unit, example in quantities if request.form.get(key, '').strip() %}
+    {{ metric(label, result[key]|engineering(unit)) }}
+    {% endfor %}
+</dl>
+{% endblock %}
 
-{% endif %}
-
-
-{% if result %}
-
-<section class="result">
-
-    <h2>Results</h2>
-
-    <table>
-		<tr>
-			<th>Quantity</th>
-			<th>Value</th>
-		</tr>
-
-		<tr>
-			<td>Voltage</td>
-			<td>{{ result.voltage|engineering("V") }}</td>
-		</tr>
-
-		<tr>
-			<td>Current</td>
-			<td>{{ result.current|engineering("A") }}</td>
-		</tr>
-
-		<tr>
-			<td>Resistance</td>
-			<td>{{ result.resistance|engineering("Ω") }}</td>
-		</tr>
-
-		<tr>
-			<td>Power</td>
-			<td>{{ result.power|engineering("W") }}</td>
-		</tr>
-	</table>
-
-</section>
-
-{% endif %}
-
+{% block diagram %}
+<figure class="schematic">
+    <svg role="img" viewBox="0 0 400 176" aria-label="A voltage source across a resistor with current flowing clockwise">
+        <path d="M110 80V36h174v21l-9 5 18 10-18 10 18 10-18 10 18 10-9 5v25H110V96M92 80h36m-28 16h20"/>
+        <path class="signal" d="M173 36h44m-8-7 8 7-8 7"/>
+        <text x="197" y="23" text-anchor="middle">{{ result.current|engineering('A') if result else 'I' }}</text>
+        <text x="85" y="91" text-anchor="end">{{ result.voltage|engineering('V') if result else 'V' }}</text>
+        <text x="307" y="91">{{ result.resistance|engineering('Ω') if result else 'R' }}</text>
+        <text x="132" y="70">+</text><text x="132" y="108">−</text>
+    </svg>
+    <figcaption>V = I × R &nbsp; · &nbsp; P = V × I</figcaption>
+</figure>
 {% endblock %}

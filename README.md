@@ -4,33 +4,86 @@ A modular, browser-based collection of engineering calculators, industrial autom
 
 **Live application:** https://tools.wolfworks.tech  
 **Source repository:** https://github.com/LoneWolf862/WolfWorks-Toolkit  
-**Status:** Working, publicly deployed, and under active development.
+**Status:** The features below describe this checkout. The public site may run an earlier revision.
 
 > **Project scope:** This is an evolving engineering toolkit, not a completed suite of every planned utility. Some listed tools are planned rather than implemented; see [Future Work](#future-work).
 
 ## Features
 
+### Finding and using tools
+
+- Browse 17 tools by category. Press `/` or `Ctrl+K` (`Cmd+K` on Mac) to search. On directory pages, search filters the current list. Inside a tool, search opens the full catalog. Press Enter to open a match or Escape to dismiss search.
+- Star a tool to add it to **Favorites**. **Recently used** lists the last eight different tools and has a **Clear history** button. These lists store tool identifiers in this browser. They exclude URLs, input values and file contents.
+- Use the header to collapse the sidebar, open navigation on a phone or switch between dark, light and system themes. Dark is the initial theme. The browser remembers appearance and sidebar preferences.
+- Use the copy icons beside results to copy a displayed value with its units. If clipboard access is unavailable, the tool selects the text for manual copying.
+- Electrical calculators send complete inputs to Flask as you type. Turn off **Update results as I type** to calculate manually. **Use example** loads sample inputs and calculates them. Analog scaling previews run locally until you choose **Scale Value**.
+- Networking, rack power and UPS forms default to manual submission. Enabling **Live updates** sends the current form and subsequent valid edits to the server for calculation on that page. Opening a rack plan switches back to manual mode for review.
+
 ### Electrical engineering
 
 - **Ohm's Law:** Calculate voltage, current, resistance, and power from applicable inputs.
 - **Voltage divider:** Calculate divider output from source voltage and resistors.
-- **Series/parallel resistance:** Determine equivalent resistance for common resistor networks.
-- **ADC/DAC calculations:** Work with analog-to-digital and digital-to-analog conversions.
-- **Industrial analog scaling:** Convert between engineering units and signal ranges, including 4–20 mA and voltage ranges.
-- **Digital clock and timing:** Calculate frequency, period, divider, timer, PWM, and UART timing quantities.
+- **Series/parallel resistance:** Determine equivalent resistance for common resistor networks. Enter values like `470`, `4.7kΩ` and `1M` separated by spaces, commas or newlines. Lowercase `m` means milli. SI prefixes also work in Ohm’s Law and Voltage Divider.
+- **ADC/DAC calculations:** Convert between voltage and digital codes at 1–32 bits using an endpoint-inclusive range.
+- **Industrial analog scaling** converts between engineering units and signal ranges such as 4–20 mA. A live table shows the endpoints, midpoint and quarter points as you edit the ranges.
+- **Digital clock and timing:** Calculate frequency, period, divider, timer, PWM, and UART timing quantities. Divider, PWM and UART modes choose the integer divisor with the smallest output frequency error. Ties use the lower output frequency.
 
 ### PLC and industrial automation
 
-- **PLC I/O Tag Manager:** Create, review, edit, and delete I/O records using a persistent SQLite database.
-- Configure digital and analog points, including analog signal metadata.
-- Validate submitted records to reduce invalid and duplicate configurations.
+- Create, rename and switch between projects. Add, edit and remove DI, DO, AI and AO tags. Tag names and addresses are unique within each project, ignoring case.
+- Choose **Scale** on a saved AI or AO point to open the calculator in a separate tab. Inputs start with signal-to-engineering conversion and outputs start in reverse. Edits in the calculator leave the saved point unchanged.
+- The shortcut uses a browser URL fragment containing only the I/O type, range limits and units. The calculator clears the fragment after reading it. **Scale Value** submits the conversion direction, value, ranges and units to Flask. Project names, tag names, descriptions and PLC addresses stay in the editor.
+- Project data stays in local storage for the current browser profile and site origin. Other people using that profile can see it. Clearing site data or ending a private browsing session can remove it.
+- Use **Export JSON** to back up the selected project, then **Import JSON** on another device to add a copy. A matching name gets a numbered suffix. Import accepts version 1 project files up to 2 MiB. Total storage depends on the browser.
+- If storage is unavailable, the editor warns you when work is temporary or a save fails. Export before leaving a temporary session. Reload a stale tab before making further edits.
 
-### File formats reference
+### Server and rack power planning
 
-- Browse reference information for **JSON, JSONC, YAML, XML, CSV, TSV, INI, TOML, SQLite, XLSX, NBT, and REG**.
-- View extensions, categories, storage types, readability, comment support, and common uses.
-- Each format has a dedicated reference page.
-- **Not yet implemented:** File upload/inspection, JSON editor tools, CSV/TSV tools, and format conversion.
+Use **Rack Power** to estimate demand on one single-phase AC circuit. Edit the example or choose **Start empty**. Add up to 64 equipment groups. Enter the quantity, typical wall watts per unit, optional peak watts per unit and hours per day. A blank peak uses the typical draw.
+
+- **Circuit load** assumes all devices can run together. Headroom adds a reserve to the combined peak. The planner compares that total with both your chosen target and the circuit's full rating. Change the voltage, rating, target, power factor and headroom to match your plan.
+- **Current** uses watts divided by voltage and power factor. Compare 120, 208, 230 and 240 V alongside a custom supply voltage, with the same load and power factor at each voltage.
+- **Operating cost** uses typical wall power and each group's run hours. The estimate assumes zero draw outside those hours, a flat USD rate per kWh and a 365-day year. An average month is one twelfth of the year. Headroom adds no energy costs.
+- **Heat output** assumes that all wall power becomes heat in the room. Allow for power delivered elsewhere, such as PoE loads in another room.
+
+The example totals 750 W typical and 1,330 W peak. Adding 20% headroom gives 1,596 W, or 14.00 A at 120 V and a power factor of 0.95. The operating schedule uses 14 kWh/day, averaging $51.10 per month at $0.12/kWh. These are editable example values. The planner excludes inrush, other circuits and electrical code checks.
+
+**Calculate plan** and **Save JSON** send the form values to Flask for processing. The application does not store rack plans. **Open plan** reads a version 1 `.rack.json` file up to 128 KiB in the browser. Review the inputs and calculate again before saving or printing. A rejected file leaves the current list intact.
+
+### UPS runtime
+
+Open **UPS Runtime Estimator** directly or select **Estimate UPS runtime** on a calculated rack. The shortcut posts typical watts, peak watts, power factor and headroom to a new tab. Equipment names and rates stay in the rack planner. Edit the load totals if only some devices receive backup power. The UPS settings are separate from the rack JSON file. Print the results to keep a copy.
+
+- **Manufacturer examples** use the [Eaton 9PX 1–3 kVA runtime charts](https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/backup-power-ups/eaton-9px-ups/eaton-9px-1-3k-timecurrentcurves-en.pdf#page=3), pages 3–6. Select the 1500 or 2200 model with its internal battery or with one additional battery module. Match the exact model and battery configuration before using a curve.
+- **Custom runtime table** accepts 2–32 pairs of watts and minutes, one per line. Paste columns separated by a comma, tab or space, without headers, thousands separators or unit labels. The estimator orders the rows by watts and rejects duplicate loads and increasing runtimes. It linearly interpolates between adjacent points and withholds estimates outside the data range.
+- **Usable battery energy** estimates minutes as `60 × usable Wh × (net efficiency ÷ 100) ÷ load watts`. Use 100% for watt-hours already measured at the AC output. This approximation assumes the same deliverable energy at both loads. Prefer measured curves when available.
+
+The estimator checks both output watts and VA at the specified load power factor. It reports an overload instead of estimating runtime for that load. Headroom only affects the sizing check. The optional reduction scales runtime before deducting the shutdown reserve. For example, the default 750 W load falls between 660 W at 19 minutes and 880 W at 13.5 minutes. This gives 16.75 minutes, leaving 11.75 minutes after reserving five for shutdown.
+
+These estimates assume a steady load. Battery condition, temperature, state of charge and load changes affect actual performance. Verify shutdown behavior on the installed equipment.
+
+### Networking
+
+All four tools use IPv4. Flask computes each request without saving the submitted data or contacting any devices. Use example data if you cannot share an address plan with the server.
+
+- **IPv4 & CIDR Analyzer** accepts an address with a prefix or contiguous dotted mask, such as `192.168.10.37/26` or `192.168.10.37 255.255.255.192`. See the network, masks, host range, broadcast, address counts and network/host bits. A `/31` represents two point-to-point endpoints, and a `/32` represents a single host route.
+- **Subnet Splitter** takes a minimum count or an exact child prefix. Requesting three equal subnets in a `/24` gives four `/26` blocks with one marked spare. Results use 16 rows per page. A CSV contains all rows through 4,096 blocks. For larger splits, the download covers only the selected page.
+- **Host Sizing** finds the smallest conventional LAN for a device count. It reserves the network and broadcast addresses and can reserve a gateway too. An optional parent network checks the fit and shows the first possible subnet.
+- **VLAN Planner** fits up to 64 VLANs into an empty parent network. Each needs a unique ID from 1 to 4094 and a device count excluding the gateway. The planner allocates the largest blocks first, reserves the first usable address in each for its gateway, lists unallocated space and exports the plan as CSV. Check for existing allocations before use.
+
+Both sizing tools accept 0–100% growth. Extra devices round up before adding the gateway. For example, 50 devices plus 20% growth and one gateway need 61 usable addresses. A `/26` leaves one spare.
+
+### File formats and data tools
+
+Paste text, drag a file into an editor or use **Open file**. Both editors run in the browser. File contents stay in the tab and the toolkit does not save them. Use **Copy output** or **Download** before leaving. Small inputs update automatically. For longer inputs, use the action button or Ctrl+Enter (Command+Enter on macOS).
+
+- **JSON Validator & Formatter** checks strict JSON and points to syntax errors by line and column. Choose two spaces, four spaces, tabs or minified output. It preserves key order, repeated keys, string escapes and numeric tokens, including IDs larger than a JavaScript safe integer. Repeated keys trigger a warning.
+- **CSV / TSV Inspector** detects commas, tabs or semicolons. Override the separator when needed. The preview shows 25 data rows per page, highlights missing cells and counts blank cells. Double quotes enclose multi-line cells and cells containing a separator. Write two double quotes for a literal quote inside a quoted cell.
+- **Table conversion** exports all rows to CSV or TSV with CRLF record separators. Cells that resemble spreadsheet formulas get a leading apostrophe by default. The editor flags these cells and offers an option to preserve the original text. Review untrusted data before opening it in a spreadsheet.
+- **JSON export from a table** keeps values as strings to preserve IDs like `001`. With headers enabled, every row must match a set of unique, nonblank column names. Turn headers off to export arrays of cells, including the first row and rows of different lengths.
+- **Compare File Formats** shows two formats side by side with practical uses, trade-offs and an optional differences-only view. The selected pair and filter are in the URL. The reference catalog covers **JSON, JSONC, YAML, XML, CSV, TSV, INI, TOML, SQLite, XLSX, NBT and REG**.
+
+The editors accept up to 2 MiB of UTF-8 input and produce up to 8 MiB of output. JSON nesting is limited to 128 levels. Tables allow up to 50,000 rows including headers, 256 columns and 250,000 cells. The preview shortens long cells without trimming the export.
 
 ## Instructions for Build and Use
 
@@ -38,7 +91,8 @@ A modular, browser-based collection of engineering calculators, industrial autom
 
 - **Python 3.12+** (developed with Python 3.12 on Windows; deployed with Python 3.13 on Linux).
 - **Git** to clone the repository.
-- A modern web browser.
+- A modern web browser with JavaScript enabled for the file editors, PLC editor, search, signal presets, timing controls, prefix slider, rack plan import and editing equipment or VLAN rows.
+- Node.js 22+ for JavaScript tests only. No npm install or frontend build is needed.
 - Python packages from `requirements.txt`.
 
 ### Install and run locally
@@ -89,30 +143,36 @@ A modular, browser-based collection of engineering calculators, industrial autom
 ### Instructions for using the software
 
 1. Open the local URL above, or visit the hosted application.
-2. Choose a category or tool from the navigation.
+2. Choose any tool directly on the home page. Press `/` to focus search and type a keyword such as `PWM`, `4-20 mA` or `JSON`. Press Enter to open a single match.
 3. Enter the required values, select units or modes, and submit the form to calculate a result.
-4. For PLC I/O management, use the configurator to create, view, edit, and remove I/O points; records persist in the application database.
-5. For file-format information, visit `/file-formats/` and open **Format Reference**. You can also navigate directly to `/file-formats/reference/`.
-
-**Known issue:** At the time of this README, the header's **File Formats** link is not connected to the new route. The pages themselves work via their direct URLs.
+4. Use **PLC** for I/O planning. Save each point before exporting. The editor does not communicate with PLC hardware.
+5. Choose **Networking** to analyze a subnet, divide address space, size a LAN or plan VLANs. Each tab starts with an editable example.
+6. Choose **File Formats** to validate JSON, inspect or convert a table, compare formats or browse the reference catalog.
+7. Choose **Rack Power** to enter a rack inventory and circuit settings. Select **Calculate plan** to compare loads and costs, then save the plan as JSON or print the results.
+8. Choose **Estimate UPS runtime** on the results or search for `UPS` on the home page. Select a data source, enter the time needed for shutdown and choose **Estimate runtime**.
 
 ### Running tests
 
-With the virtual environment active:
+With the virtual environment active, run the Python and JavaScript tests from the repository root.
 
 ```bash
 python -m pytest
+node --test tests/plc_projects.test.mjs tests/file_data.test.mjs
 ```
 
-At the October 2026 submission checkpoint, the test suite passed **209 tests**. The suite covers calculations, route responses, PLC operations, and file-format reference data. Test counts will change as development continues.
+### Legacy PLC data
 
-### Database and migrations
+Earlier releases used one shared SQLite table. This version serves the PLC editor with a GET request and removes the shared write and record-editing routes. No data migration is required for the change. The historical model and Flask-Migrate revisions remain available. Do not assign the old list to a public visitor.
 
-- The application uses **SQLite** for persistent data and **Flask-SQLAlchemy** for ORM integration.
-- Schema changes are managed through **Flask-Migrate/Alembic**.
-- Apply committed migrations using `python -m flask --app run.py db upgrade`.
-- Local database contents are environment-specific; do not commit private or production database files.
-- Back up the database before applying migrations to an existing production installation.
+1. Back up `instance/wolfworks.db` privately before updating an older installation. Keep database files and exports outside the web root and out of Git.
+2. To recover the old I/O list, run the following from a private server shell with the correct database configured. Choose a new path outside the repository in a directory you control.
+
+   ```bash
+   python -m flask --app run.py plc export-legacy /private/path/legacy.plc.json
+   ```
+
+3. The command reads all legacy points, omits database IDs and refuses to overwrite an existing file. Review the file privately before importing it into a trusted browser. Resolve any case-insensitive duplicates or invalid values from the old list and split oversized files before import.
+4. After rollout, check that the public PLC page starts empty in a fresh browser profile. Ensure the web server serves both `.js` and `.mjs` as JavaScript and does not cache old PLC pages.
 
 ### Updating an existing installation
 
@@ -143,7 +203,7 @@ Primary technologies:
 | pytest | 9.1.1 — automated tests |
 | Gunicorn | 26.2.0 — production WSGI server (Linux) |
 | HTML/CSS/JavaScript | Web interface and browser-side behavior |
-| SQLite | Local relational database |
+| SQLite | Legacy PLC database and migration support |
 | Git / GitHub | Version control and public source hosting |
 
 All pinned Python package versions, including indirect dependencies, are recorded in **`requirements.txt`**, which is the authoritative installation list.
@@ -155,12 +215,14 @@ WolfWorks-Toolkit/
 ├── run.py                    # Flask application entry point
 ├── requirements.txt          # Python dependencies
 ├── migrations/               # Database schema migration history
-├── tests/                    # Automated pytest tests
+├── tests/                    # Python and JavaScript tests
 └── wolfworks/
     ├── __init__.py           # Application factory and blueprint registration
     ├── core/                 # Core site routes
     ├── electrical/           # Electrical and timing calculators
     ├── plc/                  # PLC I/O tools and data handling
+    ├── servertools/          # Rack power, operating costs, heat and UPS runtime
+    ├── networking/           # IPv4 analysis, subnet sizing, splitting and VLAN plans
     ├── file_formats/         # Format catalog and routes
     ├── templates/            # Jinja2 HTML templates
     └── static/               # CSS, JavaScript, and static assets
@@ -170,7 +232,7 @@ The application uses **Flask blueprints** to keep tool families separate and mak
 
 ## Architecture and Deployment
 
-**Request flow:** Browser → HTTPS reverse proxy → Gunicorn → Flask application → calculator logic or SQLite database → rendered HTML response.
+The browser sends calculator requests through the reverse proxy to Gunicorn and Flask. Flask renders the results with Jinja. The PLC, JSON and delimited text editors run in the browser after the page and static files load.
 
 The public instance is hosted on a Linux server and runs behind **Nginx** with HTTPS. **Gunicorn** serves the Flask application, and **systemd** manages its process. Hosting configuration, server credentials, DNS, and private database data are not part of this public source repository.
 
@@ -178,10 +240,13 @@ This architecture separates development from deployment and permits testing chan
 
 ## Quality and Testing
 
-- Automated tests are written with **pytest**.
-- Tests cover representative calculations, route availability, invalid inputs, and database-backed functionality.
-- The File Formats module includes checks for its catalog metadata, listing pages, detail pages, and missing-format responses.
-- At the October 2026 checkpoint, **209 tests passed** on the deployed Linux environment.
+- pytest covers calculator logic, invalid inputs, navigation, format references, legacy PLC route isolation and private export.
+- Networking tests cover all IPv4 prefix lengths, sizing boundaries, allocation order, spare address space, pagination and CSV exports.
+- Rack power tests cover schedules, decimal rates, heat, voltage comparisons, circuit thresholds, form validation and JSON export.
+- UPS tests cover the rack transfer, data points, interpolation, energy conversion, independent watt and VA limits, runtime reductions and shutdown shortfalls.
+- File tool tests cover all ordered pairs in the catalog, editor request restrictions, JSON syntax and number preservation, quoted fields, missing columns, formula warnings and conversion limits.
+- Node's built-in test runner covers local projects, duplicate detection, analog ranges, calculator transfers, editing, import, stale tabs and storage failures.
+- For a browser smoke test, create a sample AI tag and reload, export and import it, and confirm that a second project can reuse its address. Switch between frequency and cycles modes. At 50 MHz, 250 µs should give 12,500 cycles. Check navigation and the reference table at phone width.
 
 **Limitations:** Passing tests does not mean all planned features exist or that every edge case has been exercised. Engineering results should be independently verified before use in safety-critical or production control systems.
 
@@ -195,19 +260,21 @@ Resources useful for developing and maintaining this project:
 - [Flask-Migrate Documentation](https://flask-migrate.readthedocs.io/) — database migration workflow.
 - [pytest Documentation](https://docs.pytest.org/) — automated Python testing.
 - [Python Documentation](https://docs.python.org/3/) — language and standard library reference.
+- [Eaton UPS Fundamentals Handbook](https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/backup-power-ups/eaton-ups-fundamentals-handbook-en-us-2025.pdf#page=16) covers real power, apparent power and power factor.
+- [Schneider Electric](https://blog.se.com/infrastructure-and-grid/power-management-metering-monitoring-power-quality/2015/02/20/watts-vs-va-whats-difference-anyway/) explains why both UPS output limits matter. [Victron Energy](https://www.victronenergy.com/media/pg/BMV-702/en/battery-capacity-and-peukert-exponent.html) explains how discharge rate affects usable battery capacity.
+- [U.S. Department of Energy](https://www1.eere.energy.gov/education/pdfs/basics_intermediateenergyinfobook.pdf#page=42) explains energy use in kilowatt-hours. [NIST SP 811](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=200349#page=73) lists unit conversions for heat and power.
+- [JSON syntax](https://www.rfc-editor.org/rfc/rfc8259.html) and [CSV quoting](https://www.rfc-editor.org/rfc/rfc4180.html) describe the text formats used by the editors.
+- [OWASP CSV Injection](https://owasp.org/www-community/attacks/CSV_Injection) discusses spreadsheet import risks and the limits of prefixing formula-like cells.
 - [Git Documentation](https://git-scm.com/doc) — version control.
 - [Gunicorn Documentation](https://docs.gunicorn.org/) — production Python application serving.
 
 ## Future Work
 
-- [ ] Fix the **File Formats** header navigation link.
-- [ ] Expand the file-format catalog with descriptions, examples, trade-offs, and related formats.
-- [ ] Implement a safe **Data Inspector** for pasted or uploaded files.
-- [ ] Add JSON validation, formatting, and inspection tools.
-- [ ] Add CSV/TSV inspection and data conversion utilities.
-- [ ] Improve search, filtering, and navigation across tool/reference pages.
+- [ ] Add PLC CSV import/export.
+- [ ] Add example files and links between related formats in the catalog.
+- [x] Organize the tool directory, add keyboard search and filter the file format reference.
 - [ ] Expand automated tests and validate additional edge cases.
-- [ ] Improve UI responsiveness, accessibility, and mobile layouts.
+- [x] Add theme controls, responsive navigation and mobile layouts for the tool workspaces.
 - [ ] Continue adding engineering and automation tools as independent modules.
 
 ## Project Notes

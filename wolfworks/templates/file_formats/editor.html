@@ -1,0 +1,129 @@
+{% extends "file_formats/base.html" %}
+{% set json = kind == "json" %}
+{% set page_title = "JSON Validator & Formatter" if json else "CSV / TSV Inspector" %}
+{% block workspace %}
+<div class="editor-intro">
+    <p>{% if json %}Check JSON syntax and format or minify the text without changing its values.
+        {% else %}Preview your table, check for uneven rows and convert to CSV, TSV or JSON.{% endif %}</p>
+    <span class="local-note">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+        </svg>
+        Files stay in this tab
+    </span>
+</div>
+<noscript><p class="error">Enable JavaScript to process text locally in your browser.</p></noscript>
+<div class="file-editor" data-editor="{{ kind }}">
+    <section class="file-panel source-panel" aria-labelledby="source-title">
+        <div class="editor-bar">
+            <h2 id="source-title">Input</h2>
+            <div class="file-actions">
+                <button type="button" id="example" class="text-button">Example</button>
+                <button type="button" id="clear" class="text-button">Clear</button>
+                <input hidden type="file" id="file" accept="{{ '.json,application/json' if json else '.csv,.tsv,text/csv,text/tab-separated-values' }},.txt,text/plain">
+                <button type="button" id="open">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 19V5h7l2 3h9v3M3 19h16l3-8H6z"/>
+                    </svg>
+                    Open file
+                </button>
+            </div>
+        </div>
+        <textarea id="source" aria-label="{{ 'JSON input' if json else 'Delimited text input' }}" aria-describedby="input-hint"
+                  spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" wrap="{{ 'soft' if json else 'off' }}"
+                  placeholder="Paste {{ 'JSON' if json else 'a table' }} or drop a file here"></textarea>
+        <div class="file-meta">
+            <span id="source-info"></span><span id="input-hint">UTF-8 · 2 MiB max</span>
+        </div>
+        {% if not json %}
+        <div class="input-options">
+            <label for="separator">Input separator</label>
+            <select id="separator">
+                <option value="auto">Auto-detect</option>
+                <option value="csv">Comma (CSV)</option>
+                <option value="tsv">Tab (TSV)</option>
+                <option value="semicolon">Semicolon</option>
+            </select>
+            <label class="file-check"><input type="checkbox" id="header" checked>First row contains headers</label>
+        </div>
+        {% endif %}
+        <div class="editor-bar run-bar">
+            <button class="primary" id="run" type="button">{{ "Validate & format" if json else "Inspect table" }}</button>
+            <span class="file-hint" id="shortcut">Ctrl / ⌘ + Enter</span>
+        </div>
+        <div id="problem" class="error" role="alert" hidden>
+            <span id="message"></span>
+            <button id="jump" type="button" hidden>Go to error</button>
+        </div>
+    </section>
+
+    <section class="file-panel result-panel" aria-labelledby="output-title">
+        <div class="editor-bar">
+            <h2 id="output-title">{{ "Output" if json else "Table preview" }}</h2>
+            {% if json %}
+            <div class="output-option">
+                <label for="indent">Style</label>
+                <select id="indent">
+                    <option value="two">2 spaces</option>
+                    <option value="four">4 spaces</option>
+                    <option value="tab">Tabs</option>
+                    <option value="compact">Minified</option>
+                </select>
+            </div>
+            {% else %}
+            <button class="text-button" type="button" id="view-output" disabled>View output</button>
+            {% endif %}
+        </div>
+        {% if not json %}
+        <div id="table-area">
+            <div class="table-scroll preview-scroll" tabindex="0" role="region" aria-label="Source rows">
+                <p id="empty-table">Inspect a table to preview its rows.</p>
+                <table id="preview" hidden>
+                    <thead><tr id="column-labels"></tr></thead>
+                    <tbody id="records"></tbody>
+                </table>
+            </div>
+            <small id="preview-note" hidden>Long cells are shortened here. View output to see the full text.</small>
+            <div id="pagination" hidden>
+                <button id="previous" type="button">Previous</button>
+                <span id="page-info" aria-live="polite"></span>
+                <button id="next" type="button">Next</button>
+            </div>
+        </div>
+        {% endif %}
+        <textarea id="output" aria-label="{{ 'JSON output' if json else 'Converted output' }}" wrap="{{ 'soft' if json else 'off' }}" readonly spellcheck="false"
+                  autocomplete="off" placeholder="Your output will appear here" {% if not json %}hidden{% endif %}></textarea>
+        <div id="summary" class="summary" role="status"></div>
+        <p id="warning" class="file-warning" hidden></p>
+        {% if not json %}
+        <div id="formula-options" hidden>
+            <label class="file-check"><input type="checkbox" id="protect" checked>Prefix formula-like cells with an apostrophe</label>
+            <small>Review untrusted text before opening it in a spreadsheet. Turn this off to keep those cells unchanged.</small>
+        </div>
+        <div class="output-option">
+            <label for="target">Convert to</label>
+            <select id="target">
+                <option value="csv">CSV</option>
+                <option value="tsv" selected>TSV</option>
+                <option value="json">JSON</option>
+            </select>
+            <span class="file-hint" id="conversion-hint"></span>
+        </div>
+        {% endif %}
+        <p id="output-error" class="error" role="alert" hidden></p>
+        <div class="editor-bar save-bar">
+            <div class="file-actions">
+                <button type="button" id="copy" disabled>Copy output</button>
+                <button type="button" id="download" disabled>Download</button>
+            </div>
+            <span class="file-hint" id="output-info" role="status"></span>
+        </div>
+    </section>
+</div>
+<p class="file-hint">
+    {% if json %}Use strict JSON with double-quoted keys. Comments and trailing commas are flagged.
+    {% else %}Quoted cells can contain separators and line breaks. Double a quote inside a quoted cell.
+    Downloads include all rows, even when the preview spans multiple pages.{% endif %}
+</p>
+<script type="module" src="{{ url_for('static', filename='js/file_editor.mjs') }}"></script>
+{% endblock %}

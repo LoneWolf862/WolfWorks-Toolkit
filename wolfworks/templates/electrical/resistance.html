@@ -1,127 +1,40 @@
-{% extends "base.html" %}
+{% extends "electrical/_calculator.html" %}
+{% set heading = "Series / Parallel Resistance" %}
+{% set intro = "Find the equivalent resistance of two or more resistors." %}
 
-{% block title %}Resistance Calculator | WolfWorks Engineering Toolkit{% endblock %}
-
-{% block content %}
-
-<h1>Series / Parallel Resistance Calculator</h1>
-
-<p>
-    Enter two or more resistor values and select their configuration
-    to calculate the equivalent resistance.
-</p>
-
+{% block inputs %}
 <form method="POST">
-
+    <div role="group" aria-label="Configuration" class="radio-group">
+        {% for key in ['series', 'parallel'] %}
+        <label class="radio-option">
+            <input type="radio" name="configuration" value="{{ key }}" {% if request.form.get('configuration', 'series') == key %}checked{% endif %}>
+            {{ key|capitalize }}
+        </label>
+        {% endfor %}
+    </div>
     <div>
-        <label for="resistors">Resistor Values (Ω)</label>
-
-        <textarea
-            id="resistors"
-            name="resistors"
-            rows="6"
-            placeholder="100&#10;220&#10;470"
-            required
-        >{{ request.form.get('resistors', '') }}</textarea>
-
-        <small>
-            Separate values using spaces, commas, or new lines.
-        </small>
+        <label for="resistors">Resistor values (Ω)</label>
+        <textarea id="resistors" name="resistors" rows="5" data-example="100, 220, 470" placeholder="100, 220, 470" required>{{ request.form.get('resistors', '') }}</textarea>
+        <small>Separate values with spaces, commas or new lines. Use 470, 4.7kΩ or 1M. Lowercase m means milli.</small>
     </div>
-		<div class="radio-group">
-		<strong>Configuration</strong>
-
-		<label class="radio-option">
-			<input
-				type="radio"
-				name="configuration"
-				value="series"
-				{% if request.form.get('configuration', 'series') == 'series' %}
-				checked
-				{% endif %}
-			>
-			<span>Series</span>
-		</label>
-
-		<label class="radio-option">
-			<input
-				type="radio"
-				name="configuration"
-				value="parallel"
-				{% if request.form.get('configuration') == 'parallel' %}
-				checked
-				{% endif %}
-			>
-			<span>Parallel</span>
-		</label>
-	</div>
-
-    <button type="submit">Calculate</button>
-
+    {{ actions() }}
 </form>
+{% endblock %}
 
-
-{% if error %}
-
-<div class="error">
-    <strong>Error:</strong>
-    {{ error }}
-</div>
-
-{% endif %}
-
-
-{% if result %}
-
-<section class="result">
-
-    <h2>Calculation</h2>
-
-    <div class="result-tables">
-
-        <div>
-            <h3>Input Values</h3>
-
-            <table>
-				<tr>
-					<th>Resistor</th>
-					<th>Value</th>
-				</tr>
-
-				{% for resistor in result.resistors %}
-				<tr>
-					<td>R{{ loop.index }}</td>
-					<td>{{ resistor|engineering("Ω") }}</td>
-				</tr>
-				{% endfor %}
-			</table>
-        </div>
-
-        <div>
-            <h3>Result</h3>
-
-            <table>
-				<tr>
-					<th>Quantity</th>
-					<th>Value</th>
-				</tr>
-
-				<tr>
-					<td>Configuration</td>
-					<td>{{ result.configuration|capitalize }}</td>
-				</tr>
-
-				<tr>
-					<td>Equivalent Resistance</td>
-					<td>{{ result.equivalent_resistance|engineering("Ω") }}</td>
-				</tr>
-			</table>
-        </div>
-
+{% block readings %}
+{{ reading(result.configuration|capitalize ~ " resistance", result.equivalent_resistance|engineering("Ω")) }}
+{% set parallel = result.configuration == 'parallel' %}
+<p class="formula">{{ "1 / R = 1 / R₁ + 1 / R₂ + …" if parallel else "R = R₁ + R₂ + …" }}</p>
+<p class="breakdown-title">Share of {{ "total current" if parallel else "voltage drop" }}</p>
+<dl class="metrics contributions">
+    {% for resistor in result.resistors %}
+    {% set fraction = result.equivalent_resistance / resistor if parallel else resistor / result.equivalent_resistance %}
+    <div>
+        <dt>R{{ loop.index }}</dt>
+        <progress aria-label="R{{ loop.index }} share" max="1" value="{{ fraction }}"></progress>
+        <span>{{ "%.3g"|format(fraction * 100) }}%</span>
+        <dd data-copy>{{ resistor|engineering("Ω") }}</dd>
     </div>
-
-</section>
-
-{% endif %}
-
+    {% endfor %}
+</dl>
 {% endblock %}

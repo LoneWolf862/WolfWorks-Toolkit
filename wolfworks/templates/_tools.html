@@ -1,0 +1,73 @@
+{% macro card(tool) %}
+{% set endpoint, name, description, keywords, glyph = tool %}
+<article class="tool-card" data-family="{{ endpoint.split('.')[0] }}" data-id="{{ endpoint }}" data-keywords="{{ keywords }}">
+    <a href="{{ url_for(endpoint) }}">
+        <span class="tool-icon">{{ icon(glyph, 24) }}</span>
+        <h3>{{ name }}</h3>
+        <p>{{ description }}</p>
+    </a>
+    {{ favorite(endpoint, name) }}
+</article>
+{% endmacro %}
+
+{% if view == 'all' %}
+<section class="directory-intro" data-family="{{ request.blueprint }}">
+    <div>
+        <h1>{{ heading }}</h1>
+        <p>{{ intro }}</p>
+    </div>
+    {% include '_board.html' %}
+</section>
+{% else %}
+<div class="collection-heading">
+    <h1>{{ views[view] }}</h1>
+    {% if view == 'recent' %}<button id="clear-history" type="button" hidden>Clear history</button>{% endif %}
+</div>
+<p>Saved in this browser. <a href="{{ url_for('core.home') }}">Browse all tools</a></p>
+{% endif %}
+
+<div class="directory">
+{% if view == 'all' %}
+    {% for key, label, endpoint in groups if home or key == request.blueprint %}
+    <section class="tool-section" data-family="{{ key }}">
+        <div class="section-heading">
+            {{ icon(key, 19) }}
+            <h2>{{ label if home else 'Tools' }}</h2>
+            <span class="group-count"></span>
+            <span class="rule"></span>
+        </div>
+        <div class="tool-grid">
+        {% for tool in tools if tool[0].split('.')[0] == key %}
+            {{ card(tool) }}
+        {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+{% else %}
+    <div class="tool-grid collection" hidden>
+        {% for tool in tools %}{{ card(tool) }}{% endfor %}
+    </div>
+    <div class="empty-state" id="empty-collection" hidden>
+        {{ icon(view,32) }}
+        <h2>{{ 'No favorites yet' if view == 'favorites' else 'No recent tools' }}</h2>
+        <p>{{ 'Select the star on any tool to save it here.' if view == 'favorites' else 'Open a tool to see it here on your next visit.' }}</p>
+        <a href="{{ url_for('core.home') }}">Explore all tools {{ icon('arrow',16) }}</a>
+    </div>
+{% endif %}
+    <div id="no-tools" class="empty-state" role="status" hidden>
+        {{ icon('search',28) }}
+        <h2>No matching tools</h2>
+        <p>Try a different tool name or keyword.</p>
+        {% if not home or view != 'all' %}<a href="{{ url_for('core.home') }}">Browse all tools {{ icon('arrow',16) }}</a>{% endif %}
+    </div>
+</div>
+{% if file_formats %}
+<section class="quick-formats">
+    <h2>Jump to a format</h2>
+    <div>
+        {% for key, data in file_formats.items() %}
+        <a href="{{ url_for('file_formats.format_detail',format_id=key) }}" data-format="{{ data.extensions|join(' ') }}">{{ data.name }}</a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}

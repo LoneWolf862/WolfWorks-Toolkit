@@ -3,6 +3,35 @@ import pytest
 from wolfworks.electrical.calculations import calculate_linear_scaling
 
 
+@pytest.mark.parametrize("direction, value, maximum, expected", [
+    ("signal_to_engineering", "12", "100", "50 %"),
+    ("engineering_to_signal", "50", "100", "12 mA"),
+    ("engineering_to_signal", "-75", "-100", "16 mA"),
+    ("signal_to_engineering", "4", "100", "0 %"),
+])
+def test_scale_saved_ranges_in_both_directions(client, direction, value, maximum, expected):
+    response = client.post("/electrical/analog-scaling/", data={
+        "direction": direction, "value_to_convert": value,
+        "signal_min": "4", "signal_max": "20", "signal_unit": "mA",
+        "engineering_min": "0", "engineering_max": maximum, "engineering_unit": "%",
+    })
+    assert response.status_code == 200
+    assert f"<strong>{expected}</strong>" in response.text
+    assert f'name="engineering_max" value="{maximum}"' in response.text
+    assert 'id="range-source"' not in response.text
+
+
+def test_scaling_error_keeps_custom_ranges(client):
+    response = client.post("/electrical/analog-scaling/", data={
+        "direction": "signal_to_engineering", "value_to_convert": "31",
+        "signal_min": "1", "signal_max": "5", "signal_unit": "V",
+        "engineering_min": "-10", "engineering_max": "80", "engineering_unit": "psi",
+    })
+    assert 'role="alert"' in response.text and "within the configured input range" in response.text
+    assert 'name="engineering_unit" value="psi"' in response.text
+    assert 'name="signal_min" value="1"' in response.text
+
+
 def test_4_20ma_to_0_300psi():
     result = calculate_linear_scaling(
         14,

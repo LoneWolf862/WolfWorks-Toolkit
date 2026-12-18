@@ -1,93 +1,33 @@
-{% extends "base.html" %}
-
-
-{% block title %}
-Format Reference | WolfWorks Engineering Toolkit
-{% endblock %}
-
-
-{% block content %}
-
-<h1>File Format Reference</h1>
-
-<p>
-    Compare common structured data, configuration,
-    database, spreadsheet, and engineering file formats.
-</p>
-
-
-<table>
-
-    <thead>
-        <tr>
-            <th>Format</th>
-            <th>Extensions</th>
-            <th>Category</th>
-            <th>Storage</th>
-            <th>Human Readable</th>
-            <th>Comments</th>
-        </tr>
-    </thead>
-
-    <tbody>
-
-        {% for format_id, format_data
-            in file_formats.items() %}
-
-        <tr>
-
-            <td>
-                <a href="{{
-                    url_for(
-                        'file_formats.format_detail',
-                        format_id=format_id
-                    )
-                }}">
-                    {{ format_data.name }}
-                </a>
-            </td>
-
-            <td>
-                {{ format_data.extensions | join(", ") }}
-            </td>
-
-            <td>
-                {{ format_data.category }}
-            </td>
-
-            <td>
-                {{ format_data.storage }}
-            </td>
-
-            <td>
-                {% if format_data.human_readable %}
-                    Yes
-                {% else %}
-                    No
-                {% endif %}
-            </td>
-
-            <td>
-                {% if format_data.supports_comments %}
-                    Yes
-                {% else %}
-                    No
-                {% endif %}
-            </td>
-
-        </tr>
-
-        {% endfor %}
-
-    </tbody>
-
-</table>
-
-
-<p>
-    <a href="{{ url_for('file_formats.index') }}">
-        Back to File Formats
-    </a>
-</p>
-
+{% extends "file_formats/base.html" %}
+{% from "file_formats/_facts.html" import display %}
+{% set page_title = "File Format Reference" %}
+{% block workspace %}
+<p>Browse {{ file_formats|length }} common formats. Select a name for details or
+    <a href="{{ url_for('file_formats.compare') }}">compare two formats side by side</a>.</p>
+<div class="format-filter needs-js">
+    <input type="search" aria-label="Filter formats" id="format-filter" placeholder="Filter by name, extension or category…" autocomplete="off">
+    <span id="format-count" role="status"></span>
+</div>
+{% set columns = [('Extensions', 'extensions'), ('Category', 'category'), ('Storage', 'storage'),
+                  ('Human readable', 'human_readable'), ('Comments', 'supports_comments')] %}
+<div class="format-list">
+    <table aria-label="File format comparison">
+        <thead>
+            <tr>
+                <th scope="col">Format</th>
+                {% for label, key in columns %}<th scope="col">{{ label }}</th>{% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for id, data in file_formats.items() %}
+            <tr data-format-name="{{ data.full_name }}">
+                <th scope="row"><a href="{{ url_for('file_formats.format_detail', format_id=id) }}">{{ data.name }}</a></th>
+                {% for label, key in columns %}<td data-label="{{ label }}">{{ display(data[key]) }}</td>{% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<p><a href="{{ url_for('file_formats.index') }}">Back to File Formats</a></p>
+<script defer src="{{ url_for('static', filename='js/format_filter.js') }}"></script>
 {% endblock %}

@@ -1,1369 +1,202 @@
-{% extends "base.html" %}
+{% extends "electrical/_calculator.html" %}
+{% block title %}Digital Clock & Timing | WolfWorks Engineering Toolkit{% endblock %}
+{% set heading = "Digital Clock & Timing" %}
+{% set intro = "Calculate periods, clock cycles, dividers, timers, PWM and UART timing." %}
 
-{% block title %}
-Digital Clock & Timing | WolfWorks Engineering Toolkit
-{% endblock %}
+{% block inputs %}
+{% set modes = {
+    "frequency_period": "Frequency / Period",
+    "cycles_time": "Clock Cycles / Time",
+    "clock_divider": "Clock Divider",
+    "timer": "Counter / Timer Design",
+    "pwm": "PWM Timing",
+    "uart": "UART Baud Rate"
+} %}
+{% set selected = request.form.get("mode") if request.form.get("mode") in modes else "frequency_period" %}
+{% set frequencies = [("Hz", "Hz"), ("kHz", "kHz"), ("MHz", "MHz"), ("GHz", "GHz")] %}
+{% set times = [("s", "s"), ("ms", "ms"), ("us", "µs"), ("ns", "ns"), ("ps", "ps")] %}
 
+{% macro options(items, value) %}
+    {% for key, label in items %}
+        <option value="{{ key }}" {% if value == key %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+{% endmacro %}
 
-{% block content %}
+{% macro quantity(mode, field, label, example, units=None, default=None) %}
+    {% set id = mode ~ "-" ~ field %}
+    {% set value = request.form.get(field, "") if selected == mode else "" %}
+    <div>
+        <label for="{{ id }}">{{ label }}</label>
+        <div class="value-unit-input">
+            <input type="number" step="any" id="{{ id }}" name="{{ field }}"
+                   value="{{ value }}" placeholder="{{ example }}" required
+                   {% if field == "duty_cycle" %}min="0" max="100"{% endif %}>
+            {% if units %}
+                <select name="{{ field }}_unit" data-example="{{ default }}" aria-label="{{ label }} unit">
+                    {{ options(units, request.form.get(field ~ "_unit", default) if selected == mode else default) }}
+                </select>
+            {% endif %}
+        </div>
+    </div>
+{% endmacro %}
 
-<h1>Digital Clock & Timing</h1>
+{% macro directions(mode, choices) %}
+    {% set direction = request.form.get("direction") %}
+    <div class="radio-group" role="group" aria-label="Conversion direction">
+        {% for key, label in choices.items() %}
+            <label class="radio-option">
+                <input type="radio" name="direction" value="{{ key }}"
+                       {% if mode == selected and (direction == key or (direction not in choices and loop.first)) %}checked{% endif %}>
+                <span>{{ label }}</span>
+            </label>
+        {% endfor %}
+    </div>
+{% endmacro %}
 
-<p>
-    Calculate digital clock periods, timing, dividers,
-    counters, and PWM parameters.
-</p>
-
-
+<noscript><p class="error">Enable JavaScript to switch calculation modes.</p></noscript>
 <form method="POST" id="clock-timing-form">
-
-    <!-- ==================================================
-         Calculation Mode
-         ================================================== -->
-
     <div>
         <label for="mode">Calculation</label>
-
-        {% set selected_mode =
-            request.form.get('mode', 'frequency_period') %}
-
-        <select id="mode" name="mode">
-
-            <option
-                value="frequency_period"
-                {% if selected_mode == "frequency_period" %}
-                selected
-                {% endif %}
-            >
-                Frequency / Period
-            </option>
-
-            <option
-                value="cycles_time"
-                {% if selected_mode == "cycles_time" %}
-                selected
-                {% endif %}
-            >
-                Clock Cycles / Time
-            </option>
-
-            <option
-                value="clock_divider"
-                {% if selected_mode == "clock_divider" %}
-                selected
-                {% endif %}
-            >
-                Clock Divider
-            </option>
-
-            <option
-                value="timer"
-                {% if selected_mode == "timer" %}
-                selected
-                {% endif %}
-            >
-                Counter / Timer Design
-            </option>
-
-            <option
-                value="pwm"
-                {% if selected_mode == "pwm" %}
-                selected
-                {% endif %}
-            >
-                PWM Timing
-            </option>
-
-			<option
-				value="uart"
-				{% if selected_mode == "uart" %}
-				selected
-				{% endif %}
-			>
-				UART Baud Rate
-			</option>
-        </select>
+        <select id="mode" name="mode">{{ options(modes.items(), selected) }}</select>
     </div>
-
-
-    <!-- ==================================================
-         Frequency / Period
-         ================================================== -->
-
-    <section
-        id="frequency-period-fields"
-        class="clock-mode"
-    >
-
-        <h2>Frequency / Period</h2>
-
-        {% set selected_direction =
-            request.form.get(
-                'direction',
-                'frequency_to_period'
-            )
-        %}
-
-        <div class="radio-group">
-
-            <label class="radio-option">
-                <input
-                    type="radio"
-                    name="direction"
-                    value="frequency_to_period"
-                    {% if selected_direction
-                        == "frequency_to_period" %}
-                    checked
-                    {% endif %}
-                >
-                <span>Frequency → Period</span>
-            </label>
-
-            <label class="radio-option">
-                <input
-                    type="radio"
-                    name="direction"
-                    value="period_to_frequency"
-                    {% if selected_direction
-                        == "period_to_frequency" %}
-                    checked
-                    {% endif %}
-                >
-                <span>Period → Frequency</span>
-            </label>
-
-        </div>
-
-
-        <div id="frequency-input">
-
-            <label for="frequency">Frequency</label>
-
-            <div class="value-unit-input">
-
-                <input
-                    type="number"
-                    step="any"
-                    id="frequency"
-                    name="frequency"
-                    value="{{ request.form.get(
-                        'frequency',
-                        ''
-                    ) }}"
-                    placeholder="50"
-                >
-
-                <select
-                    id="frequency_unit"
-                    name="frequency_unit"
-                >
-                    {% set unit =
-                        request.form.get(
-                            'frequency_unit',
-                            'MHz'
-                        )
-                    %}
-
-                    <option value="Hz"
-                        {% if unit == "Hz" %}selected{% endif %}>
-                        Hz
-                    </option>
-
-                    <option value="kHz"
-                        {% if unit == "kHz" %}selected{% endif %}>
-                        kHz
-                    </option>
-
-                    <option value="MHz"
-                        {% if unit == "MHz" %}selected{% endif %}>
-                        MHz
-                    </option>
-
-                    <option value="GHz"
-                        {% if unit == "GHz" %}selected{% endif %}>
-                        GHz
-                    </option>
-                </select>
-
-            </div>
-
-        </div>
-
-
-        <div id="period-input">
-
-            <label for="period">Period</label>
-
-            <div class="value-unit-input">
-
-                <input
-                    type="number"
-                    step="any"
-                    id="period"
-                    name="period"
-                    value="{{ request.form.get(
-                        'period',
-                        ''
-                    ) }}"
-                    placeholder="20"
-                >
-
-                <select
-                    id="period_unit"
-                    name="period_unit"
-                >
-                    {% set unit =
-                        request.form.get(
-                            'period_unit',
-                            'ns'
-                        )
-                    %}
-
-                    <option value="s"
-                        {% if unit == "s" %}selected{% endif %}>
-                        s
-                    </option>
-
-                    <option value="ms"
-                        {% if unit == "ms" %}selected{% endif %}>
-                        ms
-                    </option>
-
-                    <option value="us"
-                        {% if unit == "us" %}selected{% endif %}>
-                        µs
-                    </option>
-
-                    <option value="ns"
-                        {% if unit == "ns" %}selected{% endif %}>
-                        ns
-                    </option>
-
-                    <option value="ps"
-                        {% if unit == "ps" %}selected{% endif %}>
-                        ps
-                    </option>
-                </select>
-
-            </div>
-
-        </div>
-
-    </section>
-
-
-    <!-- ==================================================
-         Clock Cycles / Time
-         ================================================== -->
-
-    <section
-        id="cycles-time-fields"
-        class="clock-mode"
-    >
-
-        <h2>Clock Cycles / Time</h2>
-
-        <div class="radio-group">
-
-            <label class="radio-option">
-                <input
-                    type="radio"
-                    name="direction"
-                    value="cycles_to_time"
-                    {% if selected_direction
-                        == "cycles_to_time" %}
-                    checked
-                    {% endif %}
-                >
-                <span>Cycles → Time</span>
-            </label>
-
-            <label class="radio-option">
-                <input
-                    type="radio"
-                    name="direction"
-                    value="time_to_cycles"
-                    {% if selected_direction
-                        == "time_to_cycles" %}
-                    checked
-                    {% endif %}
-                >
-                <span>Time → Cycles</span>
-            </label>
-
-        </div>
-
-
-        <div>
-            <label>Clock Frequency</label>
-
-            <div class="value-unit-input">
-
-                <input
-                    type="number"
-                    step="any"
-                    name="clock_frequency"
-                    value="{{ request.form.get(
-                        'clock_frequency',
-                        ''
-                    ) }}"
-                    placeholder="50"
-                >
-
-                <select name="clock_frequency_unit">
-                    {% set clock_unit =
-                        request.form.get(
-                            'clock_frequency_unit',
-                            'MHz'
-                        )
-                    %}
-
-                    <option value="Hz"
-                        {% if clock_unit == "Hz" %}selected{% endif %}>
-                        Hz
-                    </option>
-
-                    <option value="kHz"
-                        {% if clock_unit == "kHz" %}selected{% endif %}>
-                        kHz
-                    </option>
-
-                    <option value="MHz"
-                        {% if clock_unit == "MHz" %}selected{% endif %}>
-                        MHz
-                    </option>
-
-                    <option value="GHz"
-                        {% if clock_unit == "GHz" %}selected{% endif %}>
-                        GHz
-                    </option>
-                </select>
-
-            </div>
-        </div>
-
-
-        <div id="cycles-input">
-
-            <label for="cycles">Clock Cycles</label>
-
-            <input
-                type="number"
-                step="any"
-                id="cycles"
-                name="cycles"
-                value="{{ request.form.get(
-                    'cycles',
-                    ''
-                ) }}"
-                placeholder="12500"
-            >
-
-        </div>
-
-
-        <div id="time-input">
-
-            <label for="time">Time</label>
-
-            <div class="value-unit-input">
-
-                <input
-                    type="number"
-                    step="any"
-                    id="time"
-                    name="time"
-                    value="{{ request.form.get(
-                        'time',
-                        ''
-                    ) }}"
-                    placeholder="250"
-                >
-
-                <select name="time_unit">
-                    {% set time_unit =
-                        request.form.get(
-                            'time_unit',
-                            'us'
-                        )
-                    %}
-
-                    <option value="s"
-                        {% if time_unit == "s" %}selected{% endif %}>
-                        s
-                    </option>
-
-                    <option value="ms"
-                        {% if time_unit == "ms" %}selected{% endif %}>
-                        ms
-                    </option>
-
-                    <option value="us"
-                        {% if time_unit == "us" %}selected{% endif %}>
-                        µs
-                    </option>
-
-                    <option value="ns"
-                        {% if time_unit == "ns" %}selected{% endif %}>
-                        ns
-                    </option>
-
-                    <option value="ps"
-                        {% if time_unit == "ps" %}selected{% endif %}>
-                        ps
-                    </option>
-                </select>
-
-            </div>
-
-        </div>
-
-    </section>
-
-
-    <!-- ==================================================
-         Clock Divider
-         ================================================== -->
-
-    <section
-        id="clock-divider-fields"
-        class="clock-mode"
-    >
-
-        <h2>Clock Divider</h2>
-
-        <div>
-            <label>Source Clock</label>
-
-            <div class="value-unit-input">
-
-                <input
-                    type="number"
-                    step="any"
-                    name="source_frequency"
-                    value="{{ request.form.get(
-                        'source_frequency',
-                        ''
-                    ) }}"
-                    placeholder="50"
-                >
-
-                {% set source_unit =
-					request.form.get(
-						'source_frequency_unit',
-						'MHz'
-					)
-				%}
-
-				<select name="source_frequency_unit">
-					<option value="Hz"
-						{% if source_unit == "Hz" %}selected{% endif %}>
-						Hz
-					</option>
-					<option value="kHz"
-						{% if source_unit == "kHz" %}selected{% endif %}>
-						kHz
-					</option>
-					<option value="MHz"
-						{% if source_unit == "MHz" %}selected{% endif %}>
-						MHz
-					</option>
-					<option value="GHz"
-						{% if source_unit == "GHz" %}selected{% endif %}>
-						GHz
-					</option>
-				</select>
-
-            </div>
-        </div>
-
-
-        <div>
-            <label>Desired Output Clock</label>
-
-            <div class="value-unit-input">
-
-                <input
-                    type="number"
-                    step="any"
-                    name="target_frequency"
-                    value="{{ request.form.get(
-                        'target_frequency',
-                        ''
-                    ) }}"
-                    placeholder="1"
-                >
-
-                {% set target_unit =
-					request.form.get(
-						'target_frequency_unit',
-						'kHz'
-					)
-				%}
-
-				<select name="target_frequency_unit">
-					<option value="Hz"
-						{% if target_unit == "Hz" %}selected{% endif %}>
-						Hz
-					</option>
-					<option value="kHz"
-						{% if target_unit == "kHz" %}selected{% endif %}>
-						kHz
-					</option>
-					<option value="MHz"
-						{% if target_unit == "MHz" %}selected{% endif %}>
-						MHz
-					</option>
-					<option value="GHz"
-						{% if target_unit == "GHz" %}selected{% endif %}>
-						GHz
-					</option>
-				</select>
-            </div>
-        </div>
-
-    </section>
-
-
-    <!-- ==================================================
-         Counter / Timer
-         ================================================== -->
-
-    <section
-        id="timer-fields"
-        class="clock-mode"
-    >
-
-        <h2>Counter / Timer Design</h2>
-
-        <div>
-            <label>Clock Frequency</label>
-
-            <div class="value-unit-input">
-
-                <input
-                    type="number"
-                    step="any"
-                    name="clock_frequency"
-					value="{% if selected_mode == 'timer' %}{{ request.form.get('clock_frequency', '') }}{% endif %}"
-                    placeholder="100"
-                >
-
-                {% if selected_mode == "timer" %}
-					{% set timer_clock_unit =
-						request.form.get(
-							'clock_frequency_unit',
-							'MHz'
-						)
-					%}
-				{% else %}
-					{% set timer_clock_unit = "MHz" %}
-				{% endif %}
-
-				<select name="clock_frequency_unit">
-					<option value="Hz"
-						{% if timer_clock_unit == "Hz" %}selected{% endif %}>
-						Hz
-					</option>
-					<option value="kHz"
-						{% if timer_clock_unit == "kHz" %}selected{% endif %}>
-						kHz
-					</option>
-					<option value="MHz"
-						{% if timer_clock_unit == "MHz" %}selected{% endif %}>
-						MHz
-					</option>
-					<option value="GHz"
-						{% if timer_clock_unit == "GHz" %}selected{% endif %}>
-						GHz
-					</option>
-				</select>
-            </div>
-        </div>
-
-
-        <div>
-            <label>Desired Delay</label>
-
-            <div class="value-unit-input">
-
-                <input
-                    type="number"
-                    step="any"
-                    name="target_time"
-					value="{{ request.form.get('target_time', '') }}"
-                    placeholder="10"
-                >
-
-                {% set target_time_unit =
-					request.form.get(
-						'target_time_unit',
-						'ms'
-					)
-				%}
-
-				<select name="target_time_unit">
-					<option value="s"
-						{% if target_time_unit == "s" %}selected{% endif %}>
-						s
-					</option>
-					<option value="ms"
-						{% if target_time_unit == "ms" %}selected{% endif %}>
-						ms
-					</option>
-					<option value="us"
-						{% if target_time_unit == "us" %}selected{% endif %}>
-						µs
-					</option>
-					<option value="ns"
-						{% if target_time_unit == "ns" %}selected{% endif %}>
-						ns
-					</option>
-					<option value="ps"
-						{% if target_time_unit == "ps" %}selected{% endif %}>
-						ps
-					</option>
-				</select>
-
-            </div>
-        </div>
-
-    </section>
-
-
-    <!-- ==================================================
-         PWM
-         ================================================== -->
-
-    <section
-        id="pwm-fields"
-        class="clock-mode"
-    >
-
-        <h2>PWM Timing</h2>
-
-        <div>
-            <label>Clock Frequency</label>
-
-            <div class="value-unit-input">
-
-                <input
-                    type="number"
-                    step="any"
-                    name="clock_frequency"
-					value="{% if selected_mode == 'pwm' %}{{ request.form.get('clock_frequency', '') }}{% endif %}"
-                    placeholder="50"
-                >
-
-                {% if selected_mode == "pwm" %}
-					{% set pwm_clock_unit =
-						request.form.get(
-							'clock_frequency_unit',
-							'MHz'
-						)
-					%}
-				{% else %}
-					{% set pwm_clock_unit = "MHz" %}
-				{% endif %}
-
-				<select name="clock_frequency_unit">
-					<option value="Hz"
-						{% if pwm_clock_unit == "Hz" %}selected{% endif %}>
-						Hz
-					</option>
-					<option value="kHz"
-						{% if pwm_clock_unit == "kHz" %}selected{% endif %}>
-						kHz
-					</option>
-					<option value="MHz"
-						{% if pwm_clock_unit == "MHz" %}selected{% endif %}>
-						MHz
-					</option>
-					<option value="GHz"
-						{% if pwm_clock_unit == "GHz" %}selected{% endif %}>
-						GHz
-					</option>
-				</select>
-            </div>
-        </div>
-
-
-        <div>
-            <label>PWM Frequency</label>
-
-            <div class="value-unit-input">
-
-                <input
-                    type="number"
-                    step="any"
-                    name="target_frequency"
-					value="{{ request.form.get('target_frequency', '') }}"
-                    placeholder="20"
-                >
-
-                {% set pwm_target_unit =
-					request.form.get(
-						'target_frequency_unit',
-						'kHz'
-					)
-				%}
-
-				<select name="target_frequency_unit">
-					<option value="Hz"
-						{% if pwm_target_unit == "Hz" %}selected{% endif %}>
-						Hz
-					</option>
-					<option value="kHz"
-						{% if pwm_target_unit == "kHz" %}selected{% endif %}>
-						kHz
-					</option>
-					<option value="MHz"
-						{% if pwm_target_unit == "MHz" %}selected{% endif %}>
-						MHz
-					</option>
-					<option value="GHz"
-						{% if pwm_target_unit == "GHz" %}selected{% endif %}>
-						GHz
-					</option>
-				</select>
-
-            </div>
-        </div>
-
-
-        <div>
-            <label for="duty_cycle">
-                Duty Cycle (%)
-            </label>
-
-            <input
-                type="number"
-                step="any"
-                id="duty_cycle"
-                name="duty_cycle"
-                min="0"
-                max="100"
-				value="{{ request.form.get('duty_cycle', '') }}"
-                placeholder="25"
-            >
-        </div>
-
-    </section>
-
-	<!-- ==================================================
-		 UART Baud Rate
-		 ================================================== -->
-
-	<section
-		id="uart-fields"
-		class="clock-mode"
-	>
-
-		<h2>UART Baud Rate</h2>
-
-		<p>
-			Calculate the achievable UART baud rate,
-			integer divider, timing error, and frame timing.
-		</p>
-
-
-		<div>
-			<label for="uart_clock_frequency">
-				Peripheral Clock Frequency
-			</label>
-
-			<div class="value-unit-input">
-
-				<input
-					type="number"
-					step="any"
-					id="uart_clock_frequency"
-					name="uart_clock_frequency"
-					value="{% if selected_mode == 'uart' %}{{ request.form.get('uart_clock_frequency', '') }}{% endif %}"
-					placeholder="16"
-				>
-
-				{% if selected_mode == "uart" %}
-					{% set uart_clock_unit =
-						request.form.get(
-							'uart_clock_frequency_unit',
-							'MHz'
-						)
-					%}
-				{% else %}
-					{% set uart_clock_unit = "MHz" %}
-				{% endif %}
-
-				<select
-					id="uart_clock_frequency_unit"
-					name="uart_clock_frequency_unit"
-				>
-					<option value="Hz"
-						{% if uart_clock_unit == "Hz" %}selected{% endif %}>
-						Hz
-					</option>
-
-					<option value="kHz"
-						{% if uart_clock_unit == "kHz" %}selected{% endif %}>
-						kHz
-					</option>
-
-					<option value="MHz"
-						{% if uart_clock_unit == "MHz" %}selected{% endif %}>
-						MHz
-					</option>
-
-					<option value="GHz"
-						{% if uart_clock_unit == "GHz" %}selected{% endif %}>
-						GHz
-					</option>
-				</select>
-
-			</div>
-		</div>
-
-
-		<div>
-			<label for="target_baud">
-				Target Baud Rate
-			</label>
-
-			<input
-				type="number"
-				step="any"
-				id="target_baud"
-				name="target_baud"
-				value="{% if selected_mode == 'uart' %}{{ request.form.get('target_baud', '') }}{% endif %}"
-				placeholder="115200"
-			>
-		</div>
-
-
-		<div>
-			<label for="oversampling">
-				Oversampling
-			</label>
-
-			{% set uart_oversampling =
-				request.form.get('oversampling', '16')
-			%}
-
-			<select
-				id="oversampling"
-				name="oversampling"
-			>
-				<option value="16"
-					{% if uart_oversampling == "16" %}selected{% endif %}>
-					16×
-				</option>
-
-				<option value="8"
-					{% if uart_oversampling == "8" %}selected{% endif %}>
-					8×
-				</option>
-
-				<option value="4"
-					{% if uart_oversampling == "4" %}selected{% endif %}>
-					4×
-				</option>
-			</select>
-		</div>
-
-
-		<div>
-			<label for="data_bits">
-				Data Bits
-			</label>
-
-			{% set uart_data_bits =
-				request.form.get('data_bits', '8')
-			%}
-
-			<select
-				id="data_bits"
-				name="data_bits"
-			>
-				<option value="5"
-					{% if uart_data_bits == "5" %}selected{% endif %}>
-					5
-				</option>
-
-				<option value="6"
-					{% if uart_data_bits == "6" %}selected{% endif %}>
-					6
-				</option>
-
-				<option value="7"
-					{% if uart_data_bits == "7" %}selected{% endif %}>
-					7
-				</option>
-
-				<option value="8"
-					{% if uart_data_bits == "8" %}selected{% endif %}>
-					8
-				</option>
-
-				<option value="9"
-					{% if uart_data_bits == "9" %}selected{% endif %}>
-					9
-				</option>
-			</select>
-		</div>
-
-
-		<div>
-			<label for="parity">
-				Parity
-			</label>
-
-			{% set uart_parity =
-				request.form.get('parity', 'none')
-			%}
-
-			<select
-				id="parity"
-				name="parity"
-			>
-				<option value="none"
-					{% if uart_parity == "none" %}selected{% endif %}>
-					None
-				</option>
-
-				<option value="even"
-					{% if uart_parity == "even" %}selected{% endif %}>
-					Even
-				</option>
-
-				<option value="odd"
-					{% if uart_parity == "odd" %}selected{% endif %}>
-					Odd
-				</option>
-			</select>
-		</div>
-
-
-		<div>
-			<label for="stop_bits">
-				Stop Bits
-			</label>
-
-			{% set uart_stop_bits =
-				request.form.get('stop_bits', '1')
-			%}
-
-			<select
-				id="stop_bits"
-				name="stop_bits"
-			>
-				<option value="1"
-					{% if uart_stop_bits == "1" %}selected{% endif %}>
-					1
-				</option>
-
-				<option value="1.5"
-					{% if uart_stop_bits == "1.5" %}selected{% endif %}>
-					1.5
-				</option>
-
-				<option value="2"
-					{% if uart_stop_bits == "2" %}selected{% endif %}>
-					2
-				</option>
-			</select>
-		</div>
-
-	</section>
-
-    <button type="submit">
-        Calculate
-    </button>
-
-</form>
-
-
-<!-- ==================================================
-     Error
-     ================================================== -->
-
-{% if error %}
-
-<div class="error">
-    <strong>Error:</strong>
-    {{ error }}
-</div>
-
-{% endif %}
-
-
-<!-- ==================================================
-     Results
-     ================================================== -->
-
-{% if result %}
-
-<section class="result">
-
-    <h2>Results</h2>
-
-    <table>
-
-        <tr>
-            <th>Quantity</th>
-            <th>Value</th>
-        </tr>
-
-
-        {% if result.mode == "frequency_period" %}
-
-            <tr>
-                <td>Frequency</td>
-                <td>
-                    {{ result.frequency|engineering }}Hz
-                </td>
-            </tr>
-
-            <tr>
-                <td>Period</td>
-                <td>
-                    {{ result.period|engineering }}s
-                </td>
-            </tr>
-
-
-        {% elif result.mode == "cycles_time" %}
-
-            <tr>
-                <td>Clock Frequency</td>
-                <td>
-                    {{ result.clock_frequency|engineering }}Hz
-                </td>
-            </tr>
-
-            <tr>
-                <td>Clock Cycles</td>
-                <td>
-                    {{ "%.6g"|format(result.cycles) }}
-                </td>
-            </tr>
-
-            <tr>
-                <td>Time</td>
-                <td>
-                    {{ result.time|engineering }}s
-                </td>
-            </tr>
-
-
-        {% elif result.mode == "clock_divider" %}
-
-            <tr>
-                <td>Source Clock</td>
-                <td>
-                    {{ result.source_frequency|engineering }}Hz
-                </td>
-            </tr>
-
-            <tr>
-                <td>Requested Clock</td>
-                <td>
-                    {{ result.target_frequency|engineering }}Hz
-                </td>
-            </tr>
-
-            <tr>
-                <td>Ideal Divider</td>
-                <td>
-                    {{ "%.6g"|format(result.ideal_divider) }}
-                </td>
-            </tr>
-
-            <tr>
-                <td>Integer Divider</td>
-                <td>
-                    {{ result.divider }}
-                </td>
-            </tr>
-
-            <tr>
-                <td>Actual Clock</td>
-                <td>
-                    {{ result.actual_frequency|engineering }}Hz
-                </td>
-            </tr>
-
-            <tr>
-                <td>Frequency Error</td>
-                <td>
-                    {{ "%.6g"|format(result.error_percent) }} %
-                </td>
-            </tr>
-
-            <tr>
-                <td>Error</td>
-                <td>
-                    {{ "%.6g"|format(result.error_ppm) }} ppm
-                </td>
-            </tr>
-
-
-        {% elif result.mode == "timer" %}
-
-            <tr>
-                <td>Clock Frequency</td>
-                <td>
-                    {{ result.clock_frequency|engineering }}Hz
-                </td>
-            </tr>
-
-            <tr>
-                <td>Requested Time</td>
-                <td>
-                    {{ result.target_time|engineering }}s
-                </td>
-            </tr>
-
-            <tr>
-                <td>Required Cycles</td>
-                <td>
-                    {{ result.cycles }}
-                </td>
-            </tr>
-
-            <tr>
-                <td>Terminal Count</td>
-                <td>
-                    {{ result.terminal_count }}
-                </td>
-            </tr>
-
-            <tr>
-                <td>Counter Width</td>
-                <td>
-                    {{ result.counter_bits }} bits
-                </td>
-            </tr>
-
-            <tr>
-                <td>Actual Time</td>
-                <td>
-                    {{ result.actual_time|engineering }}s
-                </td>
-            </tr>
-
-            <tr>
-                <td>Timing Error</td>
-                <td>
-                    {{ "%.6g"|format(result.error_percent) }} %
-                </td>
-            </tr>
-
-
-        {% elif result.mode == "pwm" %}
-
-            <tr>
-                <td>Clock Frequency</td>
-                <td>
-                    {{ result.clock_frequency|engineering }}Hz
-                </td>
-            </tr>
-
-            <tr>
-                <td>Requested PWM Frequency</td>
-                <td>
-                    {{ result.target_frequency|engineering }}Hz
-                </td>
-            </tr>
-
-            <tr>
-                <td>Actual PWM Frequency</td>
-                <td>
-                    {{ result.actual_frequency|engineering }}Hz
-                </td>
-            </tr>
-
-            <tr>
-                <td>Period Counts</td>
-                <td>
-                    {{ result.period_counts }}
-                </td>
-            </tr>
-
-            <tr>
-                <td>HIGH Counts</td>
-                <td>
-                    {{ result.high_counts }}
-                </td>
-            </tr>
-
-            <tr>
-                <td>LOW Counts</td>
-                <td>
-                    {{ result.low_counts }}
-                </td>
-            </tr>
-
-            <tr>
-                <td>Requested Duty Cycle</td>
-                <td>
-                    {{ "%.6g"|format(
-                        result.target_duty_cycle
-                    ) }} %
-                </td>
-            </tr>
-
-            <tr>
-                <td>Actual Duty Cycle</td>
-                <td>
-                    {{ "%.6g"|format(
-                        result.actual_duty_cycle
-                    ) }} %
-                </td>
-            </tr>
-
-            <tr>
-                <td>Counter Width</td>
-                <td>
-                    {{ result.counter_bits }} bits
-                </td>
-            </tr>
-
-            <tr>
-                <td>Frequency Error</td>
-                <td>
-                    {{ "%.6g"|format(
-                        result.frequency_error_percent
-                    ) }} %
-                </td>
-            </tr>
-
-            <tr>
-                <td>Duty Cycle Error</td>
-                <td>
-                    {{ "%.6g"|format(
-                        result.duty_error
-                    ) }} %
-                </td>
-            </tr>
-
-		{% elif result.mode == "uart" %}
-
-			<tr>
-				<td>Peripheral Clock</td>
-				<td>
-					{{ result.clock_frequency|engineering }}Hz
-				</td>
-			</tr>
-
-			<tr>
-				<td>Target Baud Rate</td>
-				<td>
-					{{ "%.6g"|format(result.target_baud) }} baud
-				</td>
-			</tr>
-
-			<tr>
-				<td>Oversampling</td>
-				<td>
-					{{ result.oversampling }}×
-				</td>
-			</tr>
-
-			<tr>
-				<td>Ideal Divider</td>
-				<td>
-					{{ "%.6g"|format(result.ideal_divider) }}
-				</td>
-			</tr>
-
-			<tr>
-				<td>Integer Divider</td>
-				<td>
-					{{ result.divider }}
-				</td>
-			</tr>
-
-			<tr>
-				<td>Actual Baud Rate</td>
-				<td>
-					{{ "%.6f"|format(result.actual_baud) }} baud
-				</td>
-			</tr>
-
-			<tr>
-				<td>Baud Error</td>
-				<td>
-					{{ "%.6f"|format(result.baud_error) }} baud
-				</td>
-			</tr>
-
-			<tr>
-				<td>Baud Error</td>
-				<td>
-					{{ "%.4f"|format(
-						result.baud_error_percent
-					) }} %
-				</td>
-			</tr>
-
-			<tr>
-				<td>Bit Period</td>
-				<td>
-					{{ result.bit_period|engineering }}s
-				</td>
-			</tr>
-
-			<tr>
-				<td>UART Configuration</td>
-				<td>
-					{{ result.data_bits }}-
-					{% if result.parity == "none" %}
-						N
-					{% elif result.parity == "even" %}
-						E
-					{% else %}
-						O
-					{% endif %}
-					-{{ "%.6g"|format(result.stop_bits) }}
-				</td>
-			</tr>
-
-			<tr>
-				<td>Bits per Frame</td>
-				<td>
-					{{ "%.6g"|format(result.bits_per_frame) }}
-				</td>
-			</tr>
-
-			<tr>
-				<td>Frame Time</td>
-				<td>
-					{{ result.frame_time|engineering }}s
-				</td>
-			</tr>
-
-			<tr>
-				<td>Maximum Frame Rate</td>
-				<td>
-					{{ "%.6f"|format(
-						result.frames_per_second
-					) }} frames/s
-				</td>
-			</tr>
-
+    {% for mode, title in modes.items() %}
+    <section class="clock-mode" data-mode="{{ mode }}" {% if mode != selected %}hidden{% endif %}>
+        {% if mode in ("clock_divider", "pwm", "uart") %}
+            <p>The integer divider minimizes frequency error. Ties use the lower output frequency.</p>
         {% endif %}
+        {% if mode == "frequency_period" %}
+            {{ directions(mode, {"frequency_to_period": "Frequency → Period", "period_to_frequency": "Period → Frequency"}) }}
+            <div data-direction="frequency_to_period">
+                {{ quantity(mode, "frequency", "Frequency", "50", frequencies, "MHz") }}
+            </div>
+            <div data-direction="period_to_frequency">
+                {{ quantity(mode, "period", "Period", "20", times, "ns") }}
+            </div>
+        {% elif mode == "cycles_time" %}
+            {{ directions(mode, {"cycles_to_time": "Cycles → Time", "time_to_cycles": "Time → Cycles"}) }}
+            {{ quantity(mode, "clock_frequency", "Clock Frequency", "50", frequencies, "MHz") }}
+            <div data-direction="cycles_to_time">
+                {{ quantity(mode, "cycles", "Clock Cycles", "12500") }}
+            </div>
+            <div data-direction="time_to_cycles">
+                {{ quantity(mode, "time", "Time", "250", times, "us") }}
+            </div>
+        {% elif mode == "clock_divider" %}
+            {{ quantity(mode, "source_frequency", "Source Clock", "50", frequencies, "MHz") }}
+            {{ quantity(mode, "target_frequency", "Desired Output Clock", "1", frequencies, "kHz") }}
+        {% elif mode == "timer" %}
+            {{ quantity(mode, "clock_frequency", "Clock Frequency", "100", frequencies, "MHz") }}
+            {{ quantity(mode, "target_time", "Desired Delay", "10", times, "ms") }}
+        {% elif mode == "pwm" %}
+            {{ quantity(mode, "clock_frequency", "Clock Frequency", "50", frequencies, "MHz") }}
+            {{ quantity(mode, "target_frequency", "PWM Frequency", "20", frequencies, "kHz") }}
+            {{ quantity(mode, "duty_cycle", "Duty Cycle (%)", "25") }}
+        {% elif mode == "uart" %}
+            {{ quantity(mode, "uart_clock_frequency", "Peripheral Clock Frequency", "16", frequencies, "MHz") }}
+            {{ quantity(mode, "target_baud", "Target Baud Rate", "115200") }}
+            {% for field, label, default, items in [
+                ("oversampling", "Oversampling", "16", [("16", "16×"), ("8", "8×"), ("4", "4×")]),
+                ("data_bits", "Data Bits", "8", [("5", "5"), ("6", "6"), ("7", "7"), ("8", "8"), ("9", "9")]),
+                ("parity", "Parity", "none", [("none", "None"), ("even", "Even"), ("odd", "Odd")]),
+                ("stop_bits", "Stop Bits", "1", [("1", "1"), ("1.5", "1.5"), ("2", "2")])
+            ] %}
+                <div>
+                    <label for="{{ field }}">{{ label }}</label>
+                    <select id="{{ field }}" name="{{ field }}">
+                        {{ options(items, request.form.get(field, default)) }}
+                    </select>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </section>
+    {% endfor %}
+    {{ actions() }}
+</form>
+{% endblock %}
 
-    </table>
-
-</section>
-
+{% block readings %}
+{% if result.mode == 'frequency_period' %}
+    {% if result.direction == 'frequency_to_period' %}
+        {{ reading("Period", result.period|engineering("s")) }}
+    {% else %}
+        {{ reading("Frequency", result.frequency|engineering("Hz")) }}
+    {% endif %}
+{% elif result.mode == 'cycles_time' %}
+    {% if result.direction == 'cycles_to_time' %}
+        {{ reading("Elapsed time", result.time|engineering("s")) }}
+    {% else %}
+        {{ reading("Clock cycles", "%.6g"|format(result.cycles)) }}
+    {% endif %}
+{% elif result.mode == 'timer' %}
+    {{ reading("Terminal count", result.terminal_count) }}
+{% elif result.mode == 'uart' %}
+    {{ reading("Actual baud rate", "%.8g"|format(result.actual_baud) ~ " baud") }}
+{% else %}
+    {{ reading("Actual frequency", result.actual_frequency|engineering("Hz")) }}
 {% endif %}
+{% if result.mode == 'pwm' %}
+{% set width = result.actual_duty_cycle %}
+<figure class="schematic">
+    <svg viewBox="0 0 320 84" role="img" aria-label="PWM at {{ '%.4g'|format(width) }} percent duty">
+        <path class="signal" d="M10 62{% if width == 100 %}V22h300{% elif width == 0 %}h300{% else %}{% for cycle in range(3) %}V22h{{ width }}V62h{{ 100-width }}{% endfor %}{% endif %}"/>
+    </svg>
+    <figcaption>{{ result.high_counts }} counts high · {{ result.low_counts }} counts low</figcaption>
+</figure>
+{% endif %}
+<dl class="metrics">
+    {% if result.mode == "frequency_period" %}
+        {{ metric('Frequency', result.frequency|engineering("Hz")) }}
+        {{ metric('Period', result.period|engineering("s")) }}
+    {% elif result.mode == "cycles_time" %}
+        {{ metric('Clock Frequency', result.clock_frequency|engineering("Hz")) }}
+        {{ metric('Clock Cycles', "%.6g"|format(result.cycles)) }}
+        {{ metric('Time', result.time|engineering("s")) }}
+    {% elif result.mode == "clock_divider" %}
+        {{ metric('Source Clock', result.source_frequency|engineering("Hz")) }}
+        {{ metric('Requested Clock', result.target_frequency|engineering("Hz")) }}
+        {{ metric('Ideal Divider', "%.6g"|format(result.ideal_divider)) }}
+        {{ metric('Integer Divider', result.divider) }}
+        {{ metric('Actual Clock', result.actual_frequency|engineering("Hz")) }}
+        {{ metric('Frequency Error', "%.6g"|format(result.error_percent) ~ " %") }}
+        {{ metric('Error', "%.6g"|format(result.error_ppm) ~ " ppm") }}
+    {% elif result.mode == "timer" %}
+        {{ metric('Clock Frequency', result.clock_frequency|engineering("Hz")) }}
+        {{ metric('Requested Time', result.target_time|engineering("s")) }}
+        {{ metric('Required Cycles', result.cycles) }}
+        {{ metric('Terminal Count', result.terminal_count) }}
+        {{ metric('Counter Width', result.counter_bits ~ " bits") }}
+        {{ metric('Actual Time', result.actual_time|engineering("s")) }}
+        {{ metric('Timing Error', "%.6g"|format(result.error_percent) ~ " %") }}
+    {% elif result.mode == "pwm" %}
+        {{ metric('Clock Frequency', result.clock_frequency|engineering("Hz")) }}
+        {{ metric('Requested PWM Frequency', result.target_frequency|engineering("Hz")) }}
+        {{ metric('Actual PWM Frequency', result.actual_frequency|engineering("Hz")) }}
+        {{ metric('Period Counts', result.period_counts) }}
+        {{ metric('HIGH Counts', result.high_counts) }}
+        {{ metric('LOW Counts', result.low_counts) }}
+        {{ metric('Requested Duty Cycle', "%.6g"|format(result.target_duty_cycle) ~ " %") }}
+        {{ metric('Actual Duty Cycle', "%.6g"|format(result.actual_duty_cycle) ~ " %") }}
+        {{ metric('Counter Width', result.counter_bits ~ " bits") }}
+        {{ metric('Frequency Error', "%.6g"|format(result.frequency_error_percent) ~ " %") }}
+        {{ metric('Duty Cycle Error', "%.6g"|format(result.duty_error) ~ " %") }}
+    {% elif result.mode == "uart" %}
+        {{ metric('Peripheral Clock', result.clock_frequency|engineering("Hz")) }}
+        {{ metric('Target Baud Rate', "%.6g"|format(result.target_baud) ~ " baud") }}
+        {{ metric('Oversampling', result.oversampling ~ "×") }}
+        {{ metric('Ideal Divider', "%.6g"|format(result.ideal_divider)) }}
+        {{ metric('Integer Divider', result.divider) }}
+        {{ metric('Actual Baud Rate', "%.6f"|format(result.actual_baud) ~ " baud") }}
+        {{ metric('Baud Error', "%.6f"|format(result.baud_error) ~ " baud") }}
+        {{ metric('Baud Error', "%.4f"|format(result.baud_error_percent) ~ " %") }}
+        {{ metric('Bit Period', result.bit_period|engineering("s")) }}
+        {{ metric('UART Configuration', result.data_bits ~ "-" ~ result.parity[0]|upper ~ "-" ~ "%.6g"|format(result.stop_bits)) }}
+        {{ metric('Bits per Frame', "%.6g"|format(result.bits_per_frame)) }}
+        {{ metric('Frame Time', result.frame_time|engineering("s")) }}
+        {{ metric('Maximum Frame Rate', "%.6f"|format(result.frames_per_second) ~ " frames/s") }}
+    {% endif %}
+</dl>
+{% endblock %}
 
-
-<script
-    src="{{ url_for(
-        'static',
-        filename='js/clock_timing.js'
-    ) }}"
-></script>
-
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/clock_timing.js') }}"></script>
 {% endblock %}

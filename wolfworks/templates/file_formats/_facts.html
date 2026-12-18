@@ -1,0 +1,9 @@
+{% macro display(value) -%}
+    {%- if value is boolean -%}
+        {{ "Yes" if value else "No" }}
+    {%- elif value is string -%}
+        {{ value }}
+    {%- else -%}
+        {{ value | join(", ") }}
+    {%- endif -%}
+{%- endmacro %}

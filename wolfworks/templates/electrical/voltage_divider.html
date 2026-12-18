@@ -1,172 +1,42 @@
-{% extends "base.html" %}
+{% extends "electrical/_calculator.html" %}
+{% set heading = "Voltage Divider Calculator" %}
+{% set intro = "Calculate the output voltage, current and power for an unloaded two-resistor divider." %}
 
-{% block title %}Voltage Divider | WolfWorks Engineering Toolkit{% endblock %}
-
-{% block content %}
-
-<h1>Voltage Divider Calculator</h1>
-
-<p>
-    Calculate the output voltage, circuit current, voltage drops,
-    and resistor power for a two-resistor voltage divider.
-</p>
-
+{% block inputs %}
 <form method="POST">
-
-	<div class="calculator-layout">
-
-		<div class="calculator-panel">
-
-			<form method="POST">
-
-				<div>
-					<label for="input_voltage">Input Voltage (V)</label>
-					<input
-						type="number"
-						step="any"
-						id="input_voltage"
-						name="input_voltage"
-						value="{{ request.form.get('input_voltage', '') }}"
-						required
-					>
-				</div>
-
-				<div>
-					<label for="resistor_1">R1 (Ω)</label>
-					<input
-						type="number"
-						step="any"
-						id="resistor_1"
-						name="resistor_1"
-						value="{{ request.form.get('resistor_1', '') }}"
-						required
-					>
-				</div>
-
-				<div>
-					<label for="resistor_2">R2 (Ω)</label>
-					<input
-						type="number"
-						step="any"
-						id="resistor_2"
-						name="resistor_2"
-						value="{{ request.form.get('resistor_2', '') }}"
-						required
-					>
-				</div>
-
-				<button type="submit">Calculate</button>
-
-			</form>
-
-			{% if error %}
-			<div class="error">
-				<strong>Error:</strong>
-				{{ error }}
-			</div>
-			{% endif %}
-
-		</div>
-
-		<div class="calculator-diagram">
-			<img
-				src="{{ url_for('static', filename='images/VoltageDivider.JPG') }}"
-				alt="Voltage divider circuit showing input voltage, R1, R2, and output voltage"
-			>
-		</div>
-
-	</div>
-
+    {{ field("input_voltage", "Input voltage (V)", "12 V") }}
+    {{ field("resistor_1", "R1 (Ω)", "1 kΩ") }}
+    {{ field("resistor_2", "R2 (Ω)", "2 kΩ") }}
+    {{ actions() }}
 </form>
+{% endblock %}
 
+{% block readings %}
+<div class="reading-grid">
+    {{ reading("Output voltage", result.output_voltage|engineering("V")) }}
+    {{ reading("Circuit current", result.current|engineering("A")) }}
+</div>
+<dl class="metrics">
+    {{ metric("R1 voltage drop", result.voltage_r1|engineering("V")) }}
+    {{ metric("R2 voltage drop", result.voltage_r2|engineering("V")) }}
+    {{ metric("R1 power", result.power_r1|engineering("W")) }}
+    {{ metric("R2 power", result.power_r2|engineering("W")) }}
+    {{ metric("Total resistance", result.total_resistance|engineering("Ω")) }}
+</dl>
+{% endblock %}
 
-
-
-{% if result %}
-
-<section class="result">
-
-    <h2>Calculation</h2>
-
-    <div class="result-tables">
-
-        <div>
-            <h3>Input Values</h3>
-
-            <table>
-				<tr>
-					<th>Quantity</th>
-					<th>Value</th>
-				</tr>
-
-				<tr>
-					<td>Input Voltage</td>
-					<td>{{ result.input_voltage|engineering("V") }}</td>
-				</tr>
-
-				<tr>
-					<td>R1</td>
-					<td>{{ result.resistor_1|engineering("Ω") }}</td>
-				</tr>
-
-				<tr>
-					<td>R2</td>
-					<td>{{ result.resistor_2|engineering("Ω") }}</td>
-				</tr>
-			</table>
-        </div>
-
-
-        <div>
-            <h3>Results</h3>
-
-            <table>
-				<tr>
-					<th>Quantity</th>
-					<th>Value</th>
-				</tr>
-
-				<tr>
-					<td>Output Voltage</td>
-					<td>{{ result.output_voltage|engineering("V") }}</td>
-				</tr>
-
-				<tr>
-					<td>Circuit Current</td>
-					<td>{{ result.current|engineering("A") }}</td>
-				</tr>
-
-				<tr>
-					<td>R1 Voltage Drop</td>
-					<td>{{ result.voltage_r1|engineering("V") }}</td>
-				</tr>
-
-				<tr>
-					<td>R2 Voltage Drop</td>
-					<td>{{ result.voltage_r2|engineering("V") }}</td>
-				</tr>
-
-				<tr>
-					<td>R1 Power</td>
-					<td>{{ result.power_r1|engineering("W") }}</td>
-				</tr>
-
-				<tr>
-					<td>R2 Power</td>
-					<td>{{ result.power_r2|engineering("W") }}</td>
-				</tr>
-
-				<tr>
-					<td>Total Resistance</td>
-					<td>{{ result.total_resistance|engineering("Ω") }}</td>
-				</tr>
-			</table>
-        </div>
-
-    </div>
-
-</section>
-
-{% endif %}
-
+{% block diagram %}
+<figure class="schematic">
+    <svg viewBox="0 0 400 216" role="img" aria-label="R1 runs from input to output, R2 from output to ground">
+        <path d="M110 24h70v22l-9 4 18 8-18 8 18 8-18 8 9 4v38l-9 4 18 8-18 8 18 8-18 8 9 4v24m-18 0h36m-30 7h24m-18 7h12"/>
+        <circle cx="106" cy="24" r="4"/>
+        <path class="signal" d="M180 105h93"/><circle class="signal" cx="277" cy="105" r="4"/>
+        <circle class="junction" cx="180" cy="105" r="4"/>
+        <text x="92" y="29" text-anchor="end">{{ result.input_voltage|engineering('V') if result else 'Vin' }}</text>
+        <text x="153" y="70" text-anchor="end">R1{{ ' · ' ~ result.resistor_1|engineering('Ω') if result }}</text>
+        <text x="153" y="149" text-anchor="end">R2{{ ' · ' ~ result.resistor_2|engineering('Ω') if result }}</text>
+        <text x="292" y="110" class="signal">{{ result.output_voltage|engineering('V') if result else 'Vout' }}</text>
+    </svg>
+    <figcaption>Vout = Vin × R2 / (R1 + R2)</figcaption>
+</figure>
 {% endblock %}

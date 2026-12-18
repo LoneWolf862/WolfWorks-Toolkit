@@ -1,446 +1,91 @@
 {% extends "base.html" %}
-
-{% block title %}
-Industrial Analog Scaling | WolfWorks Engineering Toolkit
+{% block title %}Industrial Analog Scaling | WolfWorks Engineering Toolkit{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/electrical.css') }}">
 {% endblock %}
 
-
 {% block content %}
-
 <h1>Industrial Analog Scaling</h1>
+<p>Convert a measured signal to engineering units, or find the signal needed for a setpoint.</p>
 
-<p>
-    Convert between analog or PLC signal values and engineering values
-    using configurable ranges.
-</p>
-
-
-<div class="scaling-layout">
-
-    <div class="scaling-panel">
-
-        <form method="POST">
-
-            <!-- Direction -->
-
-            <div class="radio-group">
-
-                <strong>Scaling Direction</strong>
-
+<div class="calculator-layout scaling-layout">
+    <div class="calculator-panel">
+        <form method="post" action="#scaling-output" id="scale-form">
+            {% if request.method == "GET" %}
+            <p id="range-source" role="status" hidden></p>
+            {% endif %}
+            <fieldset>
+                <legend>Scaling Direction</legend>
+                {% for key, label in [
+                    ("signal_to_engineering", "Signal → Engineering"),
+                    ("engineering_to_signal", "Engineering → Signal")
+                ] %}
                 <label class="radio-option">
-                    <input
-                        type="radio"
-                        name="direction"
-                        value="signal_to_engineering"
-                        {% if direction == "signal_to_engineering" %}
-                        checked
-                        {% endif %}
-                    >
-                    <span>Signal → Engineering</span>
+                    <input type="radio" name="direction" value="{{ key }}"
+                           {% if direction == key %}checked{% endif %} required>
+                    {{ label }}
                 </label>
-
-                <label class="radio-option">
-                    <input
-                        type="radio"
-                        name="direction"
-                        value="engineering_to_signal"
-                        {% if direction == "engineering_to_signal" %}
-                        checked
-                        {% endif %}
-                    >
-                    <span>Engineering → Signal</span>
-                </label>
-
-            </div>
-
-
-            <!-- Value -->
-
-            <div class="scaling-value">
-
-                <label for="value_to_convert">
-                    Value to Convert
-                </label>
-
-                <input
-                    type="number"
-                    step="any"
-                    id="value_to_convert"
-                    name="value_to_convert"
-                    value="{{ request.form.get('value_to_convert', '') }}"
-                    required
-                >
-
-            </div>
-
-
-            <!-- Signal -->
-
-            <h2>Signal</h2>
-
+                {% endfor %}
+            </fieldset>
             <div>
-
-                <label for="signal_preset">
-                    Common Signal Range
-                </label>
-
-                <select id="signal_preset">
-
-                    <option value="custom">
-                        Custom
-                    </option>
-
-                    <option value="4-20ma">
-                        4–20 mA
-                    </option>
-
-                    <option value="0-20ma">
-                        0–20 mA
-                    </option>
-
-                    <option value="0-10v">
-                        0–10 V
-                    </option>
-
-                    <option value="0-5v">
-                        0–5 V
-                    </option>
-
-                    <option value="1-5v">
-                        1–5 V
-                    </option>
-
-                    <option value="-10-10v">
-                        ±10 V
-                    </option>
-
-                    <option value="0-4095">
-                        0–4095 Counts
-                    </option>
-
-                    <option value="0-32767">
-                        0–32767 Counts
-                    </option>
-
-                    <option value="0-65535">
-                        0–65535 Counts
-                    </option>
-
-                </select>
-
+                <label for="value_to_convert">Value to Convert <span id="input-unit"></span></label>
+                <input type="number" step="any" id="value_to_convert" name="value_to_convert"
+                       value="{{ request.form.get('value_to_convert', '') }}" required>
             </div>
-
-
-            <div>
-
-                <label for="signal_min">
-                    Signal Minimum
-                </label>
-
-                <input
-                    type="number"
-                    step="any"
-                    id="signal_min"
-                    name="signal_min"
-                    value="{{ request.form.get('signal_min', '4') }}"
-                    required
-                >
-
+            {% include "_signal_preset.html" %}
+            {% for group, title, low, high, unit in [
+                ("signal", "Signal", "4", "20", "mA"), ("engineering", "Engineering", "0", "100", "%")
+            ] %}
+            <div class="range-fields">
+                {% for key, label, default in [("min", "Minimum", low), ("max", "Maximum", high), ("unit", "Unit", unit)] %}
+                {% set field = group ~ "_" ~ key %}
+                <div>
+                    <label for="{{ field }}">{{ title }} {{ label }}</label>
+                    <input id="{{ field }}" name="{{ field }}" value="{{ request.form.get(field, default) }}"
+                           {% if key == "unit" %}type="text"{% else %}type="number" step="any" required{% endif %}>
+                </div>
+                {% endfor %}
             </div>
-
-
-            <div>
-
-                <label for="signal_max">
-                    Signal Maximum
-                </label>
-
-                <input
-                    type="number"
-                    step="any"
-                    id="signal_max"
-                    name="signal_max"
-                    value="{{ request.form.get('signal_max', '20') }}"
-                    required
-                >
-
+            {% endfor %}
+            <div class="calculate-actions">
+                <button type="submit">Scale Value</button>
+                <a href="{{ url_for(request.endpoint) }}">Clear</a>
             </div>
-
-
-            <div>
-
-                <label for="signal_unit">
-                    Signal Unit
-                </label>
-
-                <input
-                    type="text"
-                    id="signal_unit"
-                    name="signal_unit"
-                    value="{{ request.form.get('signal_unit', 'mA') }}"
-                    placeholder="mA, V, counts..."
-                >
-
-            </div>
-
-
-            <!-- Engineering -->
-
-            <h2>Engineering</h2>
-
-            <div>
-
-                <label for="engineering_min">
-                    Engineering Minimum
-                </label>
-
-                <input
-                    type="number"
-                    step="any"
-                    id="engineering_min"
-                    name="engineering_min"
-                    value="{{ request.form.get('engineering_min', '0') }}"
-                    required
-                >
-
-            </div>
-
-
-            <div>
-
-                <label for="engineering_max">
-                    Engineering Maximum
-                </label>
-
-                <input
-                    type="number"
-                    step="any"
-                    id="engineering_max"
-                    name="engineering_max"
-                    value="{{ request.form.get('engineering_max', '100') }}"
-                    required
-                >
-
-            </div>
-
-
-            <div>
-
-                <label for="engineering_unit">
-                    Engineering Unit
-                </label>
-
-                <input
-                    type="text"
-                    id="engineering_unit"
-                    name="engineering_unit"
-                    value="{{ request.form.get('engineering_unit', '%') }}"
-                    placeholder="PSI, °C, RPM, %..."
-                >
-
-            </div>
-
-
-            <button type="submit">
-                Scale Value
-            </button>
-
+            <small class="needs-js">The preview runs in your browser. Scale Value checks the result on the server.</small>
         </form>
-
     </div>
 
-</div>
-
-
-<!-- Error -->
-
-{% if error %}
-
-<div class="error">
-    <strong>Error:</strong>
-    {{ error }}
-</div>
-
-{% endif %}
-
-
-<!-- Results -->
-
-{% if result %}
-
-<section class="result">
-
-    <h2>Scaling Results</h2>
-
-    <div class="result-tables">
-
-
-        {% if direction == "signal_to_engineering" %}
-
-        <!-- Forward: Signal → Engineering -->
-
-        <div>
-
-            <h3>Signal</h3>
-
-            <table>
-
-                <tr>
-                    <th>Quantity</th>
-                    <th>Value</th>
-                </tr>
-
-                <tr>
-                    <td>Signal Value</td>
-                    <td>
-                        {{ "%.6g"|format(result.input_value) }}
-                        {{ signal_unit }}
-                    </td>
-                </tr>
-
-                <tr>
-                    <td>Signal Range</td>
-                    <td>
-                        {{ "%.6g"|format(result.input_min) }}
-                        –
-                        {{ "%.6g"|format(result.input_max) }}
-                        {{ signal_unit }}
-                    </td>
-                </tr>
-
-            </table>
-
-        </div>
-
-
-        <div>
-
-            <h3>Engineering</h3>
-
-            <table>
-
-                <tr>
-                    <th>Quantity</th>
-                    <th>Value</th>
-                </tr>
-
-                <tr>
-                    <td>Engineering Value</td>
-                    <td>
-                        {{ "%.6g"|format(result.output_value) }}
-                        {{ engineering_unit }}
-                    </td>
-                </tr>
-
-                <tr>
-                    <td>Engineering Range</td>
-                    <td>
-                        {{ "%.6g"|format(result.output_min) }}
-                        –
-                        {{ "%.6g"|format(result.output_max) }}
-                        {{ engineering_unit }}
-                    </td>
-                </tr>
-
-                <tr>
-                    <td>Position in Range</td>
-                    <td>
-                        {{ "%.4g"|format(result.percentage) }} %
-                    </td>
-                </tr>
-
-            </table>
-
-        </div>
-
-
-        {% elif direction == "engineering_to_signal" %}
-
-        <!-- Reverse: Engineering → Signal -->
-
-        <div>
-
-            <h3>Engineering</h3>
-
-            <table>
-
-                <tr>
-                    <th>Quantity</th>
-                    <th>Value</th>
-                </tr>
-
-                <tr>
-                    <td>Engineering Value</td>
-                    <td>
-                        {{ "%.6g"|format(result.input_value) }}
-                        {{ engineering_unit }}
-                    </td>
-                </tr>
-
-                <tr>
-                    <td>Engineering Range</td>
-                    <td>
-                        {{ "%.6g"|format(result.input_min) }}
-                        –
-                        {{ "%.6g"|format(result.input_max) }}
-                        {{ engineering_unit }}
-                    </td>
-                </tr>
-
-            </table>
-
-        </div>
-
-
-        <div>
-
-            <h3>Signal</h3>
-
-            <table>
-
-                <tr>
-                    <th>Quantity</th>
-                    <th>Value</th>
-                </tr>
-
-                <tr>
-                    <td>Signal Value</td>
-                    <td>
-                        {{ "%.6g"|format(result.output_value) }}
-                        {{ signal_unit }}
-                    </td>
-                </tr>
-
-                <tr>
-                    <td>Signal Range</td>
-                    <td>
-                        {{ "%.6g"|format(result.output_min) }}
-                        –
-                        {{ "%.6g"|format(result.output_max) }}
-                        {{ signal_unit }}
-                    </td>
-                </tr>
-
-                <tr>
-                    <td>Position in Range</td>
-                    <td>
-                        {{ "%.4g"|format(result.percentage) }} %
-                    </td>
-                </tr>
-
-            </table>
-
-        </div>
-
+    <div id="scaling-output" tabindex="-1">
+        {% if error %}
+        <p class="error" role="alert">{{ error }}</p>
+        {% elif result %}
+        {% set forward = direction == "signal_to_engineering" %}
+        {% set input_unit, output_unit = (signal_unit, engineering_unit) if forward else (engineering_unit, signal_unit) %}
+        <section class="calculator-panel scaling-result">
+            <h2>{{ "Engineering Value" if forward else "Signal Value" }}</h2>
+            <strong>{{ "%.6g"|format(result.output_value) }} {{ output_unit }}</strong>
+            <p>For {{ "%.6g"|format(result.input_value) }} {{ input_unit }} at {{ "%.4g"|format(result.percentage) }}% of the input range.</p>
+            <progress aria-label="Position in range" value="{{ result.percentage }}" max="100"></progress>
+        </section>
         {% endif %}
-
+        <section class="calculator-panel scaling-result" id="scale-preview" aria-live="polite" hidden>
+            <h2 id="preview-heading">Live preview</h2>
+            <strong hidden><span id="scale-value"></span></strong>
+            <p id="preview-note"></p>
+            <progress aria-label="Preview position in range" max="100" hidden></progress>
+        </section>
+        <section class="calculator-panel" id="scale-reference" hidden>
+            <h2>Reference points</h2>
+            <p>Check both endpoints and the values in between. The table updates as you edit the ranges.</p>
+            <table>
+                <thead>
+                    <tr><th scope="col">Position</th><th scope="col" id="signal-label">Signal</th>
+                        <th scope="col" id="engineering-label">Engineering</th></tr>
+                </thead>
+                <tbody id="reference-values"></tbody>
+            </table>
+        </section>
     </div>
-
-</section>
-
-{% endif %}
-
-
-<script src="{{ url_for('static', filename='js/analog_scaling.js') }}"></script>
-
+</div>
+<script type="module" src="{{ url_for('static', filename='js/analog_scaling.js') }}"></script>
 {% endblock %}

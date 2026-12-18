@@ -1,0 +1,51 @@
+{% extends "networking/base.html" %}
+{% from "networking/_common.html" import network_input, metric, block_note %}
+{% set page_title = "IPv4 & CIDR Analyzer" %}
+{% set introduction = "Check an address, find its subnet boundaries and see which bits identify the network." %}
+{% set submit_label = "Analyze address" %}
+
+{% block inputs %}
+    {{ network_input(fields.network, "IPv4 address and prefix") }}
+    <div class="net-field prefix-control" hidden>
+        <label for="prefix">Prefix length <output for="prefix" id="prefix-value"></output></label>
+        <input type="range" min="0" max="32" step="1" id="prefix" aria-label="Prefix length">
+        <div aria-hidden="true"><span>/0</span><span>/8</span><span>/16</span><span>/24</span><span>/32</span></div>
+    </div>
+{% endblock %}
+
+{% block results %}
+{% set net = block.network %}
+<section class="network-panel">
+    <div class="net-heading">
+        <div><h2>Network</h2><strong class="network-value">{{ net }}</strong></div>
+        <span class="net-tag">{{ block.role(address) }}</span>
+    </div>
+    <dl class="net-metrics">
+        {{ metric("Entered address", address) }}
+        {{ metric("Broadcast", block.broadcast or "None") }}
+        {{ metric("Subnet mask", net.netmask) }}
+        {{ metric("Wildcard mask", net.hostmask) }}
+        {{ metric("First usable", block.first) }}
+        {{ metric("Last usable", block.last) }}
+        {{ metric("Total addresses", "{:,}".format(net.num_addresses)) }}
+        {{ metric("Usable addresses", "{:,}".format(block.usable)) }}
+    </dl>
+    {{ block_note(net.prefixlen) }}
+</section>
+<section class="network-panel">
+    <h2>Address bits</h2>
+    <div class="bit-map" aria-label="Binary representation of {{ address }}">
+        {% for octet in range(4) %}
+        <div class="octet">
+            <div class="bits">{% for i in range(8 * octet, 8 * octet + 8) %}<span class="{{ 'net-bit' if i < net.prefixlen else 'host-bit' }}">{{ bits[i] }}</span>{% endfor %}</div>
+            <span>{{ address.packed[octet] }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="bit-key">
+        <span><i class="net-bit"></i>{{ net.prefixlen }} network bits</span>
+        <span><i class="host-bit"></i>{{ 32 - net.prefixlen }} host bits</span>
+    </div>
+    <small>The number below each group of eight bits is its decimal value.</small>
+</section>
+{% endblock %}

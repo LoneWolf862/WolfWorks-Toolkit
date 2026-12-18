@@ -30,7 +30,13 @@ def create_app(test_config=None):
 
     from wolfworks.plc import plc_bp
     app.register_blueprint(plc_bp)
-    
+
+    from wolfworks.networking import networking_bp
+    app.register_blueprint(networking_bp)
+
+    from wolfworks.servertools import servertools_bp
+    app.register_blueprint(servertools_bp)
+
     from wolfworks.file_formats import file_formats_bp
     app.register_blueprint(file_formats_bp)
 

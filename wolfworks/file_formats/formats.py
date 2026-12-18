@@ -2,6 +2,8 @@ FILE_FORMATS = {
     "json": {
         "name": "JSON",
         "full_name": "JavaScript Object Notation",
+        "best_for": "Send nested records between applications, such as a PLC project with a list of tags.",
+        "tradeoff": "Strict syntax rules out comments and trailing commas.",
         "extensions": [".json"],
         "category": "Structured Data",
         "storage": "Text",
@@ -17,6 +19,8 @@ FILE_FORMATS = {
     "jsonc": {
         "name": "JSONC",
         "full_name": "JSON with Comments",
+        "best_for": "Document settings alongside the values in a configuration file.",
+        "tradeoff": "A strict JSON reader rejects comments. Check which JSONC features your tool accepts.",
         "extensions": [".jsonc"],
         "category": "Structured Data",
         "storage": "Text",
@@ -32,6 +36,8 @@ FILE_FORMATS = {
     "yaml": {
         "name": "YAML",
         "full_name": "YAML Ain't Markup Language",
+        "best_for": "Write a deployment or automation file with nested settings and comments.",
+        "tradeoff": "Indentation changes the structure. Quote values that must stay text.",
         "extensions": [".yaml", ".yml"],
         "category": "Structured Data",
         "storage": "Text",
@@ -47,6 +53,8 @@ FILE_FORMATS = {
     "xml": {
         "name": "XML",
         "full_name": "Extensible Markup Language",
+        "best_for": "Exchange documents that mix text, named elements and attributes.",
+        "tradeoff": "Repeated opening and closing tags add length to simple records.",
         "extensions": [".xml"],
         "category": "Structured Data",
         "storage": "Text",
@@ -62,6 +70,8 @@ FILE_FORMATS = {
     "csv": {
         "name": "CSV",
         "full_name": "Comma-Separated Values",
+        "best_for": "Share a flat table of measurements with a spreadsheet or analysis script.",
+        "tradeoff": "Quote cells containing commas or line breaks. Importers may guess types and drop leading zeros.",
         "extensions": [".csv"],
         "category": "Tabular Data",
         "storage": "Text",
@@ -77,6 +87,8 @@ FILE_FORMATS = {
     "tsv": {
         "name": "TSV",
         "full_name": "Tab-Separated Values",
+        "best_for": "Paste a table of records with commas in the descriptions into a spreadsheet.",
+        "tradeoff": "Embedded tabs and line breaks need an escaping convention both tools understand.",
         "extensions": [".tsv"],
         "category": "Tabular Data",
         "storage": "Text",
@@ -92,6 +104,8 @@ FILE_FORMATS = {
     "ini": {
         "name": "INI",
         "full_name": "Initialization File",
+        "best_for": "Group a small number of application settings into named sections.",
+        "tradeoff": "Parsers differ on comments, escaping and repeated keys. Deep nesting is awkward.",
         "extensions": [".ini"],
         "category": "Configuration",
         "storage": "Text",
@@ -107,6 +121,8 @@ FILE_FORMATS = {
     "toml": {
         "name": "TOML",
         "full_name": "Tom's Obvious Minimal Language",
+        "best_for": "Maintain typed application settings in named tables with comments.",
+        "tradeoff": "Large arrays of nested records can be cumbersome to edit by hand.",
         "extensions": [".toml"],
         "category": "Configuration",
         "storage": "Text",
@@ -122,6 +138,8 @@ FILE_FORMATS = {
     "sqlite": {
         "name": "SQLite",
         "full_name": "SQLite Database",
+        "best_for": "Query and update several related tables in a single local database file.",
+        "tradeoff": "Inspecting the tables requires a database reader. Plan for coordination between writers.",
         "extensions": [".sqlite", ".sqlite3", ".db"],
         "category": "Database",
         "storage": "Binary",
@@ -137,6 +155,8 @@ FILE_FORMATS = {
     "xlsx": {
         "name": "XLSX",
         "full_name": "Microsoft Excel Open XML Workbook",
+        "best_for": "Deliver a workbook with formulas, charts and multiple sheets.",
+        "tradeoff": "Reading values requires spreadsheet software or a compatible library. Text exports lose workbook features.",
         "extensions": [".xlsx"],
         "category": "Spreadsheet",
         "storage": "Archive / XML",
@@ -152,6 +172,8 @@ FILE_FORMATS = {
     "nbt": {
         "name": "NBT",
         "full_name": "Named Binary Tag",
+        "best_for": "Read or write typed game data when the target application expects NBT.",
+        "tradeoff": "Use a compatible NBT reader and check the variant and compression expected by the application.",
         "extensions": [".nbt", ".dat"],
         "category": "Structured Data",
         "storage": "Binary",
@@ -167,6 +189,8 @@ FILE_FORMATS = {
     "reg": {
         "name": "REG",
         "full_name": "Windows Registry Export",
+        "best_for": "Exchange Windows Registry keys and typed values between compatible systems.",
+        "tradeoff": "Importing can change system settings. Inspect the keys and values before use.",
         "extensions": [".reg"],
         "category": "Configuration",
         "storage": "Text",

@@ -1,0 +1,20 @@
+<div>
+    <label for="signal_preset">Common Signal Range</label>
+    <select id="signal_preset">
+        <option value="custom">Custom</option>
+        {% for value, low, high, unit, label in [
+            ("4-20ma", 4, 20, "mA", "4–20 mA"),
+            ("0-20ma", 0, 20, "mA", "0–20 mA"),
+            ("0-10v", 0, 10, "V", "0–10 V"),
+            ("0-5v", 0, 5, "V", "0–5 V"),
+            ("1-5v", 1, 5, "V", "1–5 V"),
+            ("-10-10v", -10, 10, "V", "±10 V"),
+            ("0-4095", 0, 4095, "counts", "0–4095 Counts"),
+            ("0-32767", 0, 32767, "counts", "0–32767 Counts"),
+            ("0-65535", 0, 65535, "counts", "0–65535 Counts")
+        ] %}
+        <option value="{{ value }}" data-min="{{ low }}" data-max="{{ high }}"
+                data-unit="{{ unit }}">{{ label }}</option>
+        {% endfor %}
+    </select>
+</div>

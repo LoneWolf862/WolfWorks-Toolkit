@@ -1,0 +1,48 @@
+{% extends "file_formats/base.html" %}
+{% from "file_formats/_facts.html" import display %}
+{% set page_title = "Compare File Formats" %}
+{% block workspace %}
+<p>See how two formats handle the same requirements. Bookmark the result to revisit this comparison.</p>
+<form class="compare-form" method="get">
+    {% for field, label, current in [("left", "First format", left), ("right", "Second format", right)] %}
+    <div>
+        <label for="{{ field }}">{{ label }}</label>
+        <select name="{{ field }}" id="{{ field }}" required>
+            {% if current not in file_formats %}<option value="" selected disabled>Choose a format</option>{% endif %}
+            {% for id, data in file_formats.items() %}
+            <option value="{{ id }}" {% if current == id %}selected{% endif %}>{{ data.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endfor %}
+    <label class="file-check">
+        <input type="checkbox" name="differences" value="1" {% if differences %}checked{% endif %}>
+        Differences only
+    </label>
+    <button type="submit">Compare</button>
+</form>
+{% if error %}
+<p class="error" role="alert">{{ error }}</p>
+{% else %}
+<table class="comparison" aria-label="{{ file_formats[left].name }} and {{ file_formats[right].name }}">
+    <thead>
+        <tr>
+            <th scope="col">Feature</th>
+            {% for id in (left, right) %}
+            <th scope="col"><a href="{{ url_for('file_formats.format_detail', format_id=id) }}">{{ file_formats[id].name }}</a></th>
+            {% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for label, first, second, different in rows %}
+        <tr{% if different %} class="different"{% endif %}>
+            <th scope="row">{{ label }}</th>
+            <td>{{ display(first) }}</td>
+            <td>{{ display(second) }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<p class="file-hint">A teal mark identifies a difference. Choose either format name to see its reference page.</p>
+{% endif %}
+{% endblock %}

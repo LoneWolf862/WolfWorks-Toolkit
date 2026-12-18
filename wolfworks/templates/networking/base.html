@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | WolfWorks Engineering Toolkit{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/networking.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="network-tools">
+    <div class="tool-tabs" role="navigation" aria-label="Networking tools">
+        {% for endpoint, title in [
+            ("networking.index", "IPv4 & CIDR"), ("networking.subnets", "Split subnets"),
+            ("networking.hosts", "Host sizing"), ("networking.vlans", "VLAN plan")
+        ] %}
+        <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ title }}</a>
+        {% endfor %}
+    </div>
+    <h1>{{ page_title }}</h1>
+    <p>{{ introduction }}</p>
+
+    <div class="network-workspace">
+        <form id="network-form" method="post" action="#network-output" autocomplete="off">
+            {% block inputs %}{% endblock %}
+            <div class="network-actions">
+                <button type="submit">{{ submit_label }}</button>
+                <a href="{{ url_for(request.endpoint) }}">Reset example</a>
+            </div>
+            {% include "_auto_update.html" %}
+            <small>The toolkit does not save your entries or contact devices.</small>
+        </form>
+
+        <div class="network-output" id="network-output" tabindex="-1">
+            {% if error %}
+            <section class="network-panel">
+                <h2>Check the inputs</h2>
+                <p class="error" role="alert">{{ error }}</p>
+                <a href="#network-form">Edit inputs</a>
+            </section>
+            {% else %}
+            <p class="pending" id="network-pending" role="status" hidden>Inputs changed. Select “{{ submit_label }}” to update the results.</p>
+            <div id="network-results">
+                {% block results %}{% endblock %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<script src="{{ url_for('static', filename='js/networking.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/auto_update.js') }}"></script>
+{% endblock %}

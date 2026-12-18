@@ -1,0 +1,57 @@
+{% set curve = result.profile.curve %}
+{% set first = curve[0][0] %}
+{% set last = curve[-1][0] %}
+{% set top = curve[0][1] %}
+{% macro x(watts) -%}{{ "%.6f"|format(100 * (watts - first) / (last - first)) }}{%- endmacro %}
+{% macro y(minutes) -%}{{ "%.6f"|format(100 * (top - minutes) / top) }}{%- endmacro %}
+<section class="rack-panel" id="ups-curve">
+    <h2>Runtime curve</h2>
+    <p class="rack-help">The chart shows the original data before runtime reduction or shutdown reserve.</p>
+    <div class="curve-layout">
+        <div class="curve-chart" aria-hidden="true">
+            <div class="curve-plot">
+                <span class="axis-top">{{ fmt(top).removesuffix('.00') }} min</span>
+                <span class="axis-middle">{{ fmt(top / 2).removesuffix('.00') }}</span>
+                <span class="axis-zero">0</span>
+                <span class="axis-left">{{ fmt(first).removesuffix('.00') }} W</span>
+                <span class="axis-right">{{ fmt(last).removesuffix('.00') }} W</span>
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <path class="curve-grid" d="M0 0H100M0 25H100M0 50H100M0 75H100M25 0V100M50 0V100M75 0V100"/>
+                    <polyline points="{% for watts, minutes in curve %}{{ x(watts) }},{{ y(minutes) }} {% endfor %}"/>
+                </svg>
+                {% for watts, minutes in curve %}
+                <i class="curve-point" style="left:{{ x(watts) }}%; top:{{ y(minutes) }}%" title="{{ watts }} W · {{ minutes }} min"></i>
+                {% endfor %}
+                {% for sample in result.runtimes if not sample.issue %}
+                <i class="curve-marker {{ sample.demand.label|lower }}"
+                   title="{{ sample.demand.label }} · {{ sample.demand.watts }} W · {{ fmt(sample.nominal) }} min"
+                   style="left:{{ x(sample.demand.watts) }}%; top:{{ y(sample.nominal) }}%"></i>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="curve-readings">
+            {% for sample in result.runtimes %}
+            <h3><i class="curve-marker {{ sample.demand.label|lower }}"></i>{{ sample.demand.label }} · {{ sample.demand.watts }} W</h3>
+            {% if sample.issue %}
+            <p>{{ sample.issue }}</p>
+            {% else %}
+            <p>{{ fmt(sample.nominal) }} min · {{ "Table value" if sample.points|length == 1 else "Interpolated" }}</p>
+            {% if sample.points|length == 2 %}
+            <small>Between {{ sample.points[0][0] }} W ({{ sample.points[0][1] }} min) and {{ sample.points[1][0] }} W ({{ sample.points[1][1] }} min)</small>
+            {% endif %}
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    <details>
+        <summary>All {{ curve|length }} data points</summary>
+        <table class="rack-table" aria-label="Source runtime data">
+            <thead><tr><th scope="col">Load (W)</th><th scope="col">Runtime (min)</th></tr></thead>
+            <tbody>
+                {% for watts, minutes in curve %}
+                <tr><th scope="row">{{ watts }}</th><td>{{ minutes }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </details>
+</section>

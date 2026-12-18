@@ -1,0 +1,119 @@
+/* UPS estimator shares the rack planner's panels and table styles. */
+.ups-grid, .curve-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: var(--rack-gap);
+}
+.ups-import { max-width: none; background: var(--soft); color: var(--accent); padding: .8rem 1rem; border-radius: 6px; }
+#ups-form, #ups-output, #ups-curve { margin: 0; min-width: 0; max-width: none; scroll-margin-top: 1rem; }
+#ups-form .ups-fields { display: grid; gap: .9rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+#ups-form label { font-size: .9rem; margin: 0; display: flex; flex-direction: column; justify-content: end; }
+#ups-form input, #ups-form select, #ups-form textarea {
+    font-size: 1rem;
+    font-weight: 400;
+    padding: .5rem .6rem;
+    margin-top: .28rem;
+}
+#ups-form h2 + label { margin-top: 1rem; }
+#ups-form fieldset { border: 0; margin: 1rem 0; padding: 0; min-width: 0; }
+#ups-form legend { padding: 0; margin-bottom: .5rem; }
+#ups-form textarea { display: block; font: .95rem/1.5 Consolas, monospace; }
+#ups-form .rack-actions { margin: 0; }
+.battery-results h3, .curve-readings h3 { margin: 0; font-size: 1rem; }
+.scenario-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .45rem 1rem;
+    flex-wrap: wrap;
+}
+.scenario-heading h3 span { font-size: .91rem; color: var(--muted); font-weight: 500; }
+.ups-duration { font-size: clamp(1.45rem, 2.1vw, 1.9rem); line-height: 1.15; letter-spacing: -.045em; }
+.ups-duration span { font-size: .98rem; letter-spacing: 0; }
+.battery-track {
+    margin: .55rem 0 .32rem;
+    border-radius: .25rem;
+    display: flex;
+    background: var(--layer);
+    overflow: hidden;
+    height: 1rem;
+}
+.battery-work, .ups-key span:first-child::before { background: #08756f; }
+.battery-stop, .ups-key span:last-child::before {
+    background: repeating-linear-gradient(125deg, #bb7a24 0 4px, #efbd70 4px 8px);
+}
+.ups-budget, .ups-shortfall, .ups-scenario .rack-help { font-size: .91rem; margin: .4rem 0 0; }
+.ups-budget b { color: var(--ink); }
+.ups-scenario + .ups-scenario { margin-top: 1.2rem; }
+.ups-key { display: flex; flex-wrap: wrap; gap: .42rem 1.15rem; color: var(--muted); font-size: .8rem; margin-top: 1.15rem; }
+.ups-key span::before {
+    content: "";
+    display: inline-block;
+    width: .7rem;
+    height: .7rem;
+    margin-right: .35rem;
+    border-radius: .15rem;
+}
+.ups-pass, .ups-issue, .ups-discount { font-size: .86rem; padding: .34rem .6rem; border-radius: 5px; }
+.ups-pass { color: var(--accent); background: var(--soft); }
+.ups-discount { color: var(--warning); background: var(--warning-soft); }
+.ups-issue { color: var(--danger); background: var(--danger-soft); }
+.ups-shortfall, .over-limit { color: var(--danger); }
+.over-limit { font-weight: 600; }
+.ups-ratings th:first-child { width: 28%; }
+.ups-ratings small { margin-top: .12rem; }
+#ups-curve { margin-top: var(--rack-gap); }
+#ups-curve summary { color: var(--accent); cursor: pointer; font-size: .92rem; font-weight: 600; }
+#ups-curve details { margin-top: 1rem; }
+#ups-curve table { max-width: 30rem; margin-top: .5rem; }
+.curve-layout { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 2.5rem; align-items: center; }
+.curve-chart { padding: .8rem .55rem 2rem 5.25rem; }
+.curve-plot {
+    position: relative;
+    height: clamp(11rem, 17vw, 14rem);
+    border: solid #97a9b5;
+    border-width: 0 0 1px 1px;
+    font-size: .8rem;
+    color: var(--muted);
+}
+.curve-plot svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.curve-plot polyline, .curve-grid { fill: none; vector-effect: non-scaling-stroke; stroke: var(--line); }
+.curve-plot polyline { stroke: var(--blue); stroke-width: 2.5px; stroke-linejoin: round; }
+.curve-plot span { position: absolute; }
+.axis-left, .axis-right { top: calc(100% + .4rem); }
+.axis-left { left: 0; }
+.axis-right { right: 0; }
+.axis-top, .axis-middle, .axis-zero { right: calc(100% + .55rem); width: 6rem; text-align: right; transform: translateY(-50%); }
+.axis-top { top: 0; }
+.axis-middle { top: 50%; }
+.axis-zero { top: 100%; }
+.curve-point, .curve-marker { display: inline-block; background: var(--panel); border: 2px solid var(--blue); border-radius: 50%; width: .55rem; height: .55rem; }
+.curve-plot i { position: absolute; transform: translate(-50%, -50%); }
+.curve-marker { background: #08756f; width: .9rem; height: .9rem; border: 2px solid white; box-shadow: 0 0 0 1px #08756f; }
+.curve-marker.peak { background: #ad5d13; border-radius: 2px; box-shadow: 0 0 0 1px #ad5d13; }
+.curve-readings .curve-marker { margin: 0 .45rem .02rem .1rem; vertical-align: middle; }
+.curve-readings p { margin: .25rem 0 0; }
+.curve-readings h3:not(:first-child) { margin-top: 1rem; }
+
+@container (max-width: 940px) {
+    .ups-grid, .curve-layout { grid-template-columns: minmax(0, 1fr); gap: var(--rack-gap); }
+    .curve-readings { display: grid; grid-template-columns: 1fr; }
+}
+@container (max-width: 600px) {
+    #ups-form .ups-fields { gap: .75rem; }
+    #ups-form label { font-size: .83rem; }
+    #ups-form select { font-size: .91rem; }
+    .curve-chart { padding-left: 4.85rem; }
+    .axis-top, .axis-middle, .axis-zero { width: 4.6rem; }
+    .curve-plot { font-size: .76rem; }
+    .ups-import { font-size: .91rem; }
+}
+@media print {
+    #ups-form, .ups-import, #ups-curve details, .battery-results a[href^="#"] { display: none; }
+    .ups-grid { display: block; }
+    #ups-results { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    #ups-results[inert] { display: none; }
+    #ups-results .rack-panel { margin-top: 0; }
+    .ups-tool { print-color-adjust: exact; }
+    .curve-layout { grid-template-columns: 1.2fr 1fr; }
+}

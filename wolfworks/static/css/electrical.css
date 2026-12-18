@@ -1,0 +1,96 @@
+.workbench .calculator-panel { padding: clamp(1.1rem, 2.2cqw, 1.65rem); }
+.panel-heading, .calculate-actions, .scale-labels, .metrics > div { display: flex; align-items: center; justify-content: space-between; gap: .7rem; }
+.panel-heading { margin-bottom: 1.15rem; min-height: 34px; }
+.panel-heading h2 { margin: 0; font-size: 1.16rem; }
+.example { font-size: .85rem; min-height: 34px; border: 0; color: var(--accent); padding: .3rem .6rem; background: var(--soft); }
+.example:hover { box-shadow: inset 0 0 0 1px var(--highlight); }
+.inputs form, #scale-form { margin: 0; max-width: none; }
+.inputs form + form { margin-top: 1rem; }
+.inputs form :is(input, textarea):not([type=radio]) { font-family: var(--mono); }
+.inputs .clock-mode > p { font-size: .89rem; }
+.inputs .value-unit-input { max-width: none; }
+.inputs .radio-group, .mode-picker { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.1rem; }
+.inputs .radio-option, .mode-picker button {
+    flex: 1 1 auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: var(--field);
+    border: 1px solid var(--control-line);
+    padding: .58rem .6rem;
+    margin: 0;
+    border-radius: 8px;
+    font-size: .9rem;
+    cursor: pointer;
+}
+.inputs .radio-option:has(:checked), .mode-picker button[aria-pressed=true] { background: var(--soft); border-color: var(--highlight); color: var(--accent); }
+.inputs .calculate-actions { justify-content: start; margin: 1.35rem 0 0; gap: 1.2rem; font-size: .92rem; }
+.calculate-actions button { flex: 1; }
+.calculate-actions a { padding: .6rem .75rem; color: var(--secondary); text-decoration: none; }
+.calculate-actions a:hover { color: var(--accent); }
+.live-mode { display: flex; align-items: center; gap: .6rem; margin: 1.2rem 0 .12rem; font-weight: 500; color: var(--secondary); font-size: .88rem; cursor: pointer; }
+.live-mode input { width: 1rem; min-height: 1rem; margin: 0; accent-color: var(--accent); }
+.live-mode + small { margin: 0 0 0 1.6rem; font-size: .8rem; }
+#live-status { color: var(--accent); display: flex; align-items: center; gap: .45rem; font-size: .82rem; }
+#live-status::before { content: ""; background: currentColor; width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 4px var(--soft); }
+#live-status.manual { color: var(--muted); }
+#live-output[aria-busy] { opacity: .55; }
+#live-output .result { margin: 0; animation: arrive .17s ease-out; }
+@keyframes arrive { from { opacity: .4; transform: translateY(3px); } }
+.result-prompt { background: var(--field); border: 1px dashed var(--control-line); padding: 1.2rem; border-radius: 9px; font-size: .95rem; margin: 0; max-width: none; }
+.reading-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: .8rem; }
+.reading {
+    display: grid;
+    align-content: center;
+    background: var(--soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+    border-radius: 10px;
+    padding: 1rem;
+    min-width: 0;
+    gap: .3rem;
+}
+.reading span, .breakdown-title { color: var(--secondary); font-size: .88rem; font-weight: 500; }
+.reading strong, .scaling-result strong {
+    font: 600 clamp(1.6rem, 2.9cqw, 2.15rem)/1.2 var(--mono);
+    letter-spacing: -.04em;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    overflow-wrap: anywhere;
+}
+.metrics { margin: 1.1rem 0 0; font-size: .93rem; }
+.metrics > div { border-bottom: 1px solid var(--line); padding: .55rem 0; }
+.metrics > div:last-child { border-bottom: 0; }
+.metrics dt { color: var(--secondary); }
+.metrics dd { margin: 0; font: 600 1rem var(--mono); text-align: right; overflow-wrap: anywhere; }
+.contributions progress { flex: 1; width: 0; height: 10px; accent-color: var(--accent); }
+.contributions dd { min-width: 30%; }
+.contributions span, .scale-labels { font: .82rem var(--mono); color: var(--muted); }
+.breakdown-title { margin: 1rem 0 .3rem; }
+.breakdown-title + .metrics { margin: 0; }
+.counts { accent-color: var(--accent); width: 100%; margin-top: 1.2rem; }
+.schematic {
+    overflow: hidden;
+    background: radial-gradient(var(--line) .9px, transparent 1px) 0 0 / 16px 16px, var(--field);
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    margin: 1.2rem 0 0;
+    padding-top: .8rem;
+}
+.schematic svg { display: block; width: 100%; max-width: 440px; margin: auto; }
+.schematic :is(path, circle) { fill: none; stroke: var(--secondary); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.schematic :is(path,circle).signal { stroke: var(--accent); }
+.schematic text { fill: var(--ink); font: 14px var(--mono); }
+.schematic .junction, .schematic text.signal { fill: var(--accent); }
+.schematic figcaption, .formula { color: var(--accent); font: 500 .93rem var(--mono); text-align: center; margin: .65rem auto 1.15rem; }
+.formula { margin: 1.3rem 0; text-align: left; }
+@container (max-width: 800px) {
+    .calculator-layout { gap: 1rem; }
+    .workbench .calculator-panel { padding: 1rem; }
+}
+@container (max-width: 500px) {
+    .calculator-layout { margin: 1rem 0 0; }
+    .inputs .field-pair { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+    .contributions > div { flex-wrap: wrap; }
+}

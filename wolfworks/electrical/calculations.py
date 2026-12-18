@@ -1,8 +1,30 @@
-from math import sqrt
 import math
+
+MAX_RESOLUTION = 32
+
+
+def _finite(*values):
+    if any(not math.isfinite(value) for value in values if value is not None):
+        raise ValueError("Use finite numbers within the supported range.")
+
+
+def _check_resolution(bits):
+    if type(bits) is not int or not 1 <= bits <= MAX_RESOLUTION:
+        raise ValueError(f"Resolution must be a whole number from 1 to {MAX_RESOLUTION} bits.")
+
+
+def _nearest_divider(source, target):
+    """Minimize output-frequency error. Prefer the lower output on a tie."""
+    ideal = source / target
+    _finite(ideal)
+    low = max(1, math.floor(ideal))
+    high = max(1, math.ceil(ideal))
+    return min((high, low), key=lambda n: abs(source / n - target))
+
 
 #----# Ohm's Law #----#
 def calculate_ohms_law(voltage=None, current=None, resistance=None, power=None):
+    _finite(voltage, current, resistance, power)
     values = {
         "voltage": voltage,
         "current": current,
@@ -38,7 +60,11 @@ def calculate_ohms_law(voltage=None, current=None, resistance=None, power=None):
         power = voltage * current
 
     elif voltage is not None and power is not None:
+        if power == 0:
+            raise ValueError("No finite resistance gives zero power at a nonzero voltage.")
         current = power / voltage
+        if current == 0:
+            raise ValueError("The calculated current is too small to represent.")
         resistance = voltage / current
 
     elif current is not None and resistance is not None:
@@ -50,8 +76,12 @@ def calculate_ohms_law(voltage=None, current=None, resistance=None, power=None):
         resistance = voltage / current
 
     elif resistance is not None and power is not None:
-        voltage = sqrt(power * resistance)
+        voltage = math.sqrt(power * resistance)
         current = voltage / resistance
+
+    _finite(voltage, current, resistance, power)
+    if resistance <= 0:
+        raise ValueError("These inputs do not describe a positive resistance.")
 
     return {
         "voltage": voltage,
@@ -60,8 +90,9 @@ def calculate_ohms_law(voltage=None, current=None, resistance=None, power=None):
         "power": power,
     }
     
-#----# Voltage Devider #----#
+#----# Voltage Divider #----#
 def calculate_voltage_divider(input_voltage, resistor_1, resistor_2):
+    _finite(input_voltage, resistor_1, resistor_2)
     if input_voltage < 0:
         raise ValueError("Input voltage must not be negative.")
 
@@ -69,6 +100,7 @@ def calculate_voltage_divider(input_voltage, resistor_1, resistor_2):
         raise ValueError("Resistor values must be greater than zero.")
 
     total_resistance = resistor_1 + resistor_2
+    _finite(total_resistance)
     current = input_voltage / total_resistance
 
     voltage_r1 = current * resistor_1
@@ -92,6 +124,7 @@ def calculate_voltage_divider(input_voltage, resistor_1, resistor_2):
     
 #----# Series / Parallel Resistance #----#
 def calculate_resistance(resistors, configuration):
+    _finite(*resistors)
     if len(resistors) < 2:
         raise ValueError("Enter at least two resistor values.")
 
@@ -103,11 +136,13 @@ def calculate_resistance(resistors, configuration):
 
     elif configuration == "parallel":
         reciprocal_sum = sum(1 / resistance for resistance in resistors)
+        _finite(reciprocal_sum)
         equivalent_resistance = 1 / reciprocal_sum
 
     else:
         raise ValueError("Invalid resistor configuration.")
 
+    _finite(equivalent_resistance)
     return {
         "resistors": resistors,
         "configuration": configuration,
@@ -116,11 +151,8 @@ def calculate_resistance(resistors, configuration):
     
 #----# ADC calculation #----#    
 def calculate_adc(input_voltage, min_voltage, max_voltage, bits):
-    if bits <= 0:
-        raise ValueError("Resolution must be greater than zero bits.")
-
-    if not isinstance(bits, int):
-        raise ValueError("Resolution must be a whole number of bits.")
+    _check_resolution(bits)
+    _finite(input_voltage, min_voltage, max_voltage, max_voltage - min_voltage)
 
     if max_voltage <= min_voltage:
         raise ValueError(
@@ -162,11 +194,10 @@ def calculate_adc(input_voltage, min_voltage, max_voltage, bits):
 
 #----# DAC calculation #----#
 def calculate_dac(digital_count, min_voltage, max_voltage, bits):
-    if bits <= 0:
-        raise ValueError("Resolution must be greater than zero bits.")
-
-    if not isinstance(bits, int):
-        raise ValueError("Resolution must be a whole number of bits.")
+    _check_resolution(bits)
+    _finite(min_voltage, max_voltage, max_voltage - min_voltage)
+    if type(digital_count) is not int:
+        raise ValueError("Digital count must be a whole number.")
 
     if max_voltage <= min_voltage:
         raise ValueError(
@@ -206,6 +237,7 @@ def calculate_linear_scaling(
     output_min,
     output_max,
 ):
+    _finite(input_value, input_min, input_max, output_min, output_max)
     if input_max == input_min:
         raise ValueError(
             "Input maximum and minimum cannot be equal."
@@ -217,8 +249,12 @@ def calculate_linear_scaling(
             "Input value must be within the configured input range."
         )
 
+    if output_min == output_max:
+        raise ValueError("Output maximum and minimum cannot be equal.")
+
     input_span = input_max - input_min
     output_span = output_max - output_min
+    _finite(input_span, output_span)
 
     normalized_value = (
         (input_value - input_min) / input_span
@@ -243,6 +279,7 @@ def calculate_linear_scaling(
     
 #----# digital clock #----#     
 def calculate_period(frequency):
+    _finite(frequency)
     if frequency <= 0:
         raise ValueError(
             "Frequency must be greater than zero."
@@ -252,6 +289,7 @@ def calculate_period(frequency):
 
 
 def calculate_frequency(period):
+    _finite(period)
     if period <= 0:
         raise ValueError(
             "Period must be greater than zero."
@@ -264,6 +302,7 @@ def calculate_cycles_to_time(
     frequency,
     cycles,
 ):
+    _finite(frequency, cycles)
     if frequency <= 0:
         raise ValueError(
             "Frequency must be greater than zero."
@@ -281,6 +320,7 @@ def calculate_time_to_cycles(
     frequency,
     time,
 ):
+    _finite(frequency, time)
     if frequency <= 0:
         raise ValueError(
             "Frequency must be greater than zero."
@@ -297,6 +337,7 @@ def calculate_clock_divider(
     source_frequency,
     target_frequency,
 ):
+    _finite(source_frequency, target_frequency)
     if source_frequency <= 0:
         raise ValueError(
             "Source frequency must be greater than zero."
@@ -317,7 +358,7 @@ def calculate_clock_divider(
         source_frequency / target_frequency
     )
 
-    divider = max(1, round(ideal_divider))
+    divider = _nearest_divider(source_frequency, target_frequency)
 
     actual_frequency = (
         source_frequency / divider
@@ -348,6 +389,7 @@ def calculate_timer(
     clock_frequency,
     target_time,
 ):
+    _finite(clock_frequency, target_time)
     if clock_frequency <= 0:
         raise ValueError(
             "Clock frequency must be greater than zero."
@@ -362,15 +404,14 @@ def calculate_timer(
         clock_frequency * target_time
     )
 
+    _finite(ideal_cycles)
     cycles = max(1, round(ideal_cycles))
 
     actual_time = (
         cycles / clock_frequency
     )
 
-    error_seconds = (
-        actual_time - target_time
-    )
+    error_seconds = 0.0 if math.isclose(actual_time, target_time, rel_tol=1e-15) else actual_time - target_time
 
     error_percent = (
         error_seconds / target_time
@@ -395,6 +436,7 @@ def calculate_pwm(
     target_frequency,
     duty_cycle,
 ):
+    _finite(clock_frequency, target_frequency, duty_cycle)
     if clock_frequency <= 0:
         raise ValueError(
             "Clock frequency must be greater than zero."
@@ -420,10 +462,7 @@ def calculate_pwm(
         clock_frequency / target_frequency
     )
 
-    period_counts = max(
-        1,
-        round(ideal_period_counts),
-    )
+    period_counts = _nearest_divider(clock_frequency, target_frequency)
 
     actual_frequency = (
         clock_frequency / period_counts
@@ -494,14 +533,18 @@ def frequency_to_hz(value, unit):
     if unit not in FREQUENCY_UNITS:
         raise ValueError("Invalid frequency unit.")
 
-    return value * FREQUENCY_UNITS[unit]
+    hz = value * FREQUENCY_UNITS[unit]
+    _finite(hz)
+    return hz
 
 
 def time_to_seconds(value, unit):
     if unit not in TIME_UNITS:
         raise ValueError("Invalid time unit.")
 
-    return value * TIME_UNITS[unit]
+    seconds = value * TIME_UNITS[unit]
+    _finite(seconds)
+    return seconds
     
     
 #----# Uart #----# 
@@ -519,6 +562,7 @@ def uart_baud_rate(
     actual baud rate, baud error, and bit period.
     """
 
+    _finite(clock_frequency, target_baud, oversampling)
     if clock_frequency <= 0:
         raise ValueError(
             "Clock frequency must be greater than zero."
@@ -534,19 +578,15 @@ def uart_baud_rate(
             "Oversampling must be greater than zero."
         )
 
-    ideal_divider = (
-        clock_frequency
-        / (oversampling * target_baud)
-    )
-
-    divider = round(ideal_divider)
-
-    if divider < 1:
+    baud_clock = clock_frequency / oversampling
+    if target_baud > baud_clock:
         raise ValueError(
             "Target baud rate is too high for this clock "
             "and oversampling setting."
         )
 
+    ideal_divider = baud_clock / target_baud
+    divider = _nearest_divider(baud_clock, target_baud)
     actual_baud = (
         clock_frequency
         / (oversampling * divider)
@@ -581,6 +621,7 @@ def uart_frame_timing(
     Calculate UART frame timing and theoretical throughput.
     """
 
+    _finite(baud_rate, data_bits, stop_bits)
     if baud_rate <= 0:
         raise ValueError(
             "Baud rate must be greater than zero."

@@ -1,0 +1,51 @@
+{% extends "networking/base.html" %}
+{% from "networking/_common.html" import network_input, growth_input, metric %}
+{% set page_title = "Host Sizing" %}
+{% set introduction = "Find the smallest conventional IPv4 LAN that fits your devices and any extra capacity you want." %}
+{% set submit_label = "Size subnet" %}
+
+{% block inputs %}
+    <div class="net-field">
+        <label for="hosts">Devices today</label>
+        <input type="number" min="1" max="4294967294" step="1" id="hosts" name="hosts"
+               value="{{ fields.hosts }}" required inputmode="numeric">
+    </div>
+    {{ growth_input(fields.growth) }}
+    <label class="net-checkbox">
+        <input type="checkbox" name="gateway" value="yes" {% if fields.gateway == "yes" %}checked{% endif %}>
+        Reserve one more address for a gateway
+    </label>
+    {{ network_input(fields.network, "Parent network (optional)", true) }}
+{% endblock %}
+
+{% block results %}
+<section class="network-panel">
+    <div class="net-heading">
+        <div><h2>Smallest subnet</h2><strong class="network-value">/{{ lan.prefix }}</strong></div>
+        <span class="net-tag">{{ "{:,}".format(lan.size - 2) }} usable</span>
+    </div>
+    <p class="net-equation">
+        {{ "{:,}".format(lan.devices) }} devices + {{ "{:,}".format(lan.growth) }} for growth{% if lan.gateway %} + 1 gateway{% endif %}
+        = <b>{{ "{:,}".format(lan.required) }} required</b>
+    </p>
+    <dl class="net-metrics">
+        {{ metric("Subnet mask", lan.mask) }}
+        {{ metric("Total addresses", "{:,}".format(lan.size)) }}
+        {{ metric("Required hosts", "{:,}".format(lan.required)) }}
+        {{ metric("Spare hosts", "{:,}".format(lan.spare)) }}
+    </dl>
+    <p class="network-note">Two addresses are reserved for the network and broadcast. For a point-to-point link or a single host route, use the <a href="{{ url_for('networking.index') }}">IPv4 analyzer</a>.</p>
+</section>
+{% if example %}
+<section class="network-panel">
+    <h2>First available block in {{ parent }}</h2>
+    <dl class="net-metrics">
+        {{ metric("First subnet", example.network) }}
+        {{ metric("Equal blocks that fit", "{:,}".format(parent.num_addresses // lan.size)) }}
+        {{ metric("First usable", example.first) }}
+        {{ metric("Last usable", example.last) }}
+    </dl>
+    <small>This example assumes the parent block is empty.</small>
+</section>
+{% endif %}
+{% endblock %}

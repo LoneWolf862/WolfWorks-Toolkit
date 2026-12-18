@@ -1,286 +1,111 @@
 {% extends "base.html" %}
-
-{% block title %}
-PLC I/O Configurator | WolfWorks Engineering Toolkit
-{% endblock %}
-
-
+{% block title %}PLC I/O Configurator | WolfWorks Engineering Toolkit{% endblock %}
 {% block content %}
+<div class="plc-editor">
+    <h1>PLC I/O Configurator</h1>
+    <p>Plan digital and analog I/O for each machine. Projects stay in this browser profile.
+        Export a backup before clearing site data or changing devices.</p>
+    <noscript><p class="error">Enable JavaScript to use the local project editor.</p></noscript>
+    <p id="storage-warning" class="error" role="alert" hidden></p>
+    <p id="project-message" role="status" aria-live="polite"></p>
 
-<h1>PLC I/O Configurator</h1>
+    <dialog id="project-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-message">
+        <form method="dialog" id="dialog-form">
+            <h2 id="dialog-title"></h2>
+            <p id="dialog-message"></p>
+            <div id="project-name-field">
+                <label for="project-name">Project name</label>
+                <input id="project-name" maxlength="80" required pattern=".*\S.*" autocomplete="off">
+            </div>
+            <div class="dialog-actions">
+                <button type="button" id="dialog-cancel">Cancel</button>
+                <button type="submit" id="dialog-accept">Save</button>
+            </div>
+        </form>
+    </dialog>
 
-<p>
-    Create and manage PLC input and output configurations.
-</p>
+    <section class="project-bar" aria-label="Project controls">
+        <div class="project-picker">
+            <label for="project">Project</label>
+            <select id="project" disabled></select>
+        </div>
+        <div class="project-actions">
+            <button type="button" id="new-project">New project</button>
+            <button type="button" id="rename-project">Rename</button>
+            <button type="button" id="import-project">Import JSON</button>
+            <input type="file" id="project-file" accept="application/json,.json" hidden>
+            <button type="button" id="export-project">Export JSON</button>
+            <button type="button" class="danger" id="delete-project">Delete project</button>
+        </div>
+    </section>
 
-<h2>Add I/O Point</h2>
-
-<form method="POST">
-
-    <div>
-        <label for="tag_name">Tag Name</label>
-        <input
-            type="text"
-            id="tag_name"
-            name="tag_name"
-            value="{{ request.form.get('tag_name', '') }}"
-            placeholder="Start_PB"
-            required
-        >
+    <div class="plc-layout">
+        <section class="plc-panel">
+            <h2 id="form-title">Add I/O Point</h2>
+            <form method="dialog" id="point-form" autocomplete="off">
+                <fieldset id="editor-fields" disabled>
+                    <div class="field-pair">
+                        <div>
+                            <label for="tag_name">Tag Name</label>
+                            <input id="tag_name" name="tag_name" maxlength="80" placeholder="Start_PB" required>
+                        </div>
+                        <div>
+                            <label for="io_type">I/O Type</label>
+                            <select id="io_type" name="io_type" required>
+                                <option value="DI">Digital Input (DI)</option>
+                                <option value="DO">Digital Output (DO)</option>
+                                <option value="AI">Analog Input (AI)</option>
+                                <option value="AO">Analog Output (AO)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="address">Address</label>
+                        <input id="address" name="address" maxlength="100" placeholder="Local:1:I.Data.0" required>
+                    </div>
+                    <div>
+                        <label for="description">Description</label>
+                        <input id="description" name="description" maxlength="255" placeholder="Start pushbutton">
+                    </div>
+                    <fieldset id="analog-fields" disabled hidden>
+                        <legend>Analog scaling</legend>
+                        {% include "_signal_preset.html" %}
+                        {% for group, title, low, high, unit in [
+                            ("signal", "Signal", 4, 20, "mA"), ("engineering", "Engineering", 0, 100, "%")
+                        ] %}
+                        <div class="range-fields">
+                            {% for key, label, val in [("min", "Minimum", low), ("max", "Maximum", high), ("unit", "Unit", unit)] %}
+                            <div>
+                                <label for="{{ group }}_{{ key }}">{{ title }} {{ label }}</label>
+                                <input id="{{ group }}_{{ key }}" name="{{ group }}_{{ key }}"
+                                       {% if key == "unit" %}maxlength="20"{% else %}type="number" step="any"{% endif %}
+                                       required value="{{ val }}">
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                    </fieldset>
+                    <p id="point-error" class="error" role="alert" hidden></p>
+                    <button class="primary" id="save-point" type="submit">Add I/O Point</button>
+                    <button type="button" id="cancel-edit" hidden>Cancel</button>
+                </fieldset>
+            </form>
+        </section>
+        <section class="plc-panel" aria-labelledby="list-title">
+            <h2 id="list-title">Configured I/O Points</h2>
+            <p id="point-count"></p>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Configured points">
+                <table id="points-table" data-scaling-url="{{ url_for('electrical.analog_scaling') }}" hidden>
+                    <thead><tr>
+                        <th>Tag Name</th><th>Type</th><th>Address</th>
+                        <th>Description</th><th>Range</th><th>Actions</th>
+                    </tr></thead>
+                    <tbody id="points"></tbody>
+                </table>
+            </div>
+        </section>
     </div>
-
-    <div>
-        <label for="io_type">I/O Type</label>
-
-		{% set selected_type = request.form.get('io_type', 'DI') %}
-
-        <select
-            id="io_type"
-            name="io_type"
-            required
-        >
-            <option value="DI"
-				{% if selected_type == "DI" %}selected{% endif %}>
-				Digital Input (DI)
-			</option>
-
-			<option value="DO"
-				{% if selected_type == "DO" %}selected{% endif %}>
-				Digital Output (DO)
-			</option>
-
-			<option value="AI"
-				{% if selected_type == "AI" %}selected{% endif %}>
-				Analog Input (AI)
-			</option>
-
-			<option value="AO"
-				{% if selected_type == "AO" %}selected{% endif %}>
-				Analog Output (AO)
-			</option>
-        </select>
-    </div>
-
-    <div>
-        <label for="address">Address</label>
-        <input
-            type="text"
-            id="address"
-            name="address"
-            value="{{ request.form.get('address', '') }}"
-            placeholder="Local:1:I.Data.0"
-            required
-        >
-    </div>
-
-    <div>
-        <label for="description">Description</label>
-        <input
-            type="text"
-            id="description"
-            name="description"
-            value="{{ request.form.get('description', '') }}"
-            placeholder="Start pushbutton"
-        >
-    </div>
-
-	<div id="analog-fields">
-
-		<h3>Signal</h3>
-
-		<div>
-			<label for="signal_preset">Common Signal Range</label>
-
-			<select id="signal_preset">
-				<option value="custom">Custom</option>
-				<option value="4-20ma">4–20 mA</option>
-				<option value="0-20ma">0–20 mA</option>
-				<option value="0-10v">0–10 V</option>
-				<option value="0-5v">0–5 V</option>
-				<option value="1-5v">1–5 V</option>
-				<option value="-10-10v">±10 V</option>
-			</select>
-		</div>
-
-		<div>
-			<label for="signal_min">Signal Minimum</label>
-			<input
-				type="number"
-				step="any"
-				id="signal_min"
-				name="signal_min"
-				value="{{ request.form.get('signal_min', '4') }}"
-			>
-		</div>
-
-		<div>
-			<label for="signal_max">Signal Maximum</label>
-			<input
-				type="number"
-				step="any"
-				id="signal_max"
-				name="signal_max"
-				value="{{ request.form.get('signal_max', '20') }}"
-			>
-		</div>
-
-		<div>
-			<label for="signal_unit">Signal Unit</label>
-			<input
-				type="text"
-				id="signal_unit"
-				name="signal_unit"
-				value="{{ request.form.get('signal_unit', 'mA') }}"
-				placeholder="mA, V, counts..."
-			>
-		</div>
-
-
-		<h3>Engineering</h3>
-
-		<div>
-			<label for="engineering_min">Engineering Minimum</label>
-			<input
-				type="number"
-				step="any"
-				id="engineering_min"
-				name="engineering_min"
-				value="{{ request.form.get('engineering_min', '0') }}"
-			>
-		</div>
-
-		<div>
-			<label for="engineering_max">Engineering Maximum</label>
-			<input
-				type="number"
-				step="any"
-				id="engineering_max"
-				name="engineering_max"
-				value="{{ request.form.get('engineering_max', '100') }}"
-			>
-		</div>
-
-		<div>
-			<label for="engineering_unit">Engineering Unit</label>
-			<input
-				type="text"
-				id="engineering_unit"
-				name="engineering_unit"
-				value="{{ request.form.get('engineering_unit', '%') }}"
-				placeholder="PSI, °C, RPM, %..."
-			>
-		</div>
-
-	</div>
-
-
-    <button type="submit">
-        Add I/O Point
-    </button>
-
-</form>
-
-
-{% if error %}
-
-<div class="error">
-    <strong>Error:</strong>
-    {{ error }}
 </div>
-
-{% endif %}
-
-<h2>Configured I/O Points</h2>
-
-{% if io_points %}
-
-<table>
-    <thead>
-        <tr>
-			<th>Tag Name</th>
-			<th>Type</th>
-			<th>Address</th>
-			<th>Description</th>
-			<th>Range</th>
-			<th>Actions</th>
-		</tr>
-    </thead>
-
-    <tbody>
-
-		{% for point in io_points %}
-
-		<tr>
-			<td>{{ point.tag_name }}</td>
-
-			<td>{{ point.io_type }}</td>
-
-			<td>{{ point.address }}</td>
-
-			<td>{{ point.description or "—" }}</td>
-
-			<td>
-				{% if point.io_type in ["AI", "AO"] %}
-					{{ "%.6g"|format(point.signal_min) }}
-					–
-					{{ "%.6g"|format(point.signal_max) }}
-					{{ point.signal_unit }}
-
-					→
-
-					{{ "%.6g"|format(point.engineering_min) }}
-					–
-					{{ "%.6g"|format(point.engineering_max) }}
-					{{ point.engineering_unit }}
-				{% else %}
-					—
-				{% endif %}
-			</td>
-
-			<td class="io-actions">
-
-				<a href="{{ url_for(
-					'plc.edit_point',
-					point_id=point.id
-				) }}">
-					Edit
-				</a>
-
-				<form
-					method="POST"
-					action="{{ url_for(
-						'plc.delete_point',
-						point_id=point.id
-					) }}"
-					class="inline-form"
-				>
-					<button
-						type="submit"
-						onclick="return confirm(
-							'Delete {{ point.tag_name }}?'
-						);"
-					>
-						Delete
-					</button>
-				</form>
-
-			</td>
-		</tr>
-
-		{% endfor %}
-
-	</tbody>
-</table>
-
-{% else %}
-
-<p>No I/O points have been configured yet.</p>
-
-{% endif %}
-
-<script src="{{ url_for(
-    'static',
-    filename='js/plc_io.js'
-) }}"></script>
-
+<script type="module" src="{{ url_for('static', filename='js/analog_scaling.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/plc_io.js') }}"></script>
 {% endblock %}

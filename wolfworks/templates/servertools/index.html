@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Server &amp; Rack Power Planner | WolfWorks Engineering Toolkit{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/rack_power.css') }}">
+{% endblock %}
+
+{% macro equipment_row(row, index) %}
+<div class="device-row">
+    {% for key, label, placeholder, low, high in [
+        ("name", "Equipment", "Device " ~ index, none, none),
+        ("quantity", "Qty", "1", 1, 10000),
+        ("watts", "Typical W", "150", 0, 1000000),
+        ("peak", "Peak W", "Same", 0, 1000000),
+        ("hours", "Hours/day", "24", 0, 24)
+    ] %}
+    <label class="field-{{ key }}">
+        <span>{{ label }}</span>
+        <input name="{{ key }}" value="{{ row[key] }}" placeholder="{{ placeholder }}"
+            aria-label="{{ label }}, row {{ index }}"
+            {% if key == "name" %}maxlength="60"
+            {% else %}type="number" min="{{ low }}" max="{{ high }}" step="{{ '1' if key == 'quantity' else 'any' }}"
+                inputmode="{{ 'numeric' if key == 'quantity' else 'decimal' }}" {% if key != "peak" %}required{% endif %}
+            {% endif %}>
+    </label>
+    {% endfor %}
+    <button type="button" class="remove-device" aria-label="Remove row {{ index }}" title="Remove equipment" hidden>×</button>
+</div>
+{% endmacro %}
+
+{% macro setting(key, label, low, high) %}
+<label>{{ label }}
+    <input type="number" name="{{ key }}" value="{{ settings[key] }}" inputmode="decimal"
+           step="any" min="{{ low }}" max="{{ high }}" required {% if key == "voltage" %}list="supply-voltages"{% endif %}>
+</label>
+{% endmacro %}
+
+{% block content %}
+<div class="rack-tool">
+    {% include "servertools/_tabs.html" %}
+    <div class="rack-intro">
+        <div>
+            <h1>Server &amp; Rack Power Planner</h1>
+            <p>Estimate single-phase circuit demand, energy costs and heat from your equipment list.</p>
+        </div>
+        <div class="rack-actions">
+            {# Enter in the equipment form should calculate, even when Save comes first visually. #}
+            <button type="submit" form="rack-form" hidden>Calculate plan</button>
+            <input id="open-plan-file" type="file" accept="application/json,.json" hidden>
+            <button type="button" id="open-plan" hidden>Open plan</button>
+            <button type="submit" form="rack-form" name="export" value="json" class="save-plan" {% if not plan %}disabled{% endif %}>Save JSON</button>
+            <button type="button" id="print-plan" hidden {% if not plan %}disabled{% endif %}>Print</button>
+        </div>
+    </div>
+    <p id="rack-message" role="status" hidden></p>
+    <div class="rack-grid rack-workspace">
+        <form method="post" action="#rack-results" id="rack-form" autocomplete="off">
+            <section class="rack-panel">
+                <div class="rack-heading">
+                    <h2>Equipment</h2>
+                    {% if plan or error %}<a href="{{ url_for('servertools.index', empty=1) }}">Start empty</a>{% endif %}
+                </div>
+                <p class="rack-help">Enter measured or estimated wall watts per unit. A power supply’s rated capacity is different from its draw. Leave peak blank to use typical watts.</p>
+                <div class="device-labels" aria-hidden="true">
+                    <span>Equipment</span><span>Qty</span><span>Typical W</span><span>Peak W</span><span>Hours/day</span>
+                </div>
+                <div id="devices" data-limit="{{ max_rows }}">
+                    {% for row in rows %}{{ equipment_row(row, loop.index) }}{% endfor %}
+                </div>
+                <template id="device-template">{{ equipment_row(empty_row, 1) }}</template>
+                <button id="add-device" type="button" hidden>+ Add equipment</button>
+                <noscript><small>Enable JavaScript to add or remove rows and reopen plans.</small></noscript>
+            </section>
+
+            <section class="rack-panel">
+                <h2>Supply &amp; operating assumptions</h2>
+                <datalist id="supply-voltages">
+                    {% for voltage in common_volts %}<option value="{{ voltage }}">{% endfor %}
+                </datalist>
+                <div class="rack-settings">
+                    {{ setting("voltage", "Voltage (V)", 1, 1000) }}
+                    {{ setting("circuit_amps", "Circuit rating (A)", 0.01, 10000) }}
+                    {{ setting("power_factor", "Power factor", 0.01, 1) }}
+                    {{ setting("limit_percent", "Circuit target (%)", 0.01, 100) }}
+                    {{ setting("headroom", "Headroom (%)", 0, 200) }}
+                    {{ setting("rate", "Rate ($/kWh)", 0, 1000) }}
+                </div>
+                <p class="rack-help">The target is the share of rated amps you want to use. Headroom adds a reserve to the combined peak. Set both for your installation.</p>
+                <div class="rack-actions">
+                    <button type="submit" id="calculate-plan">Calculate plan</button>
+                    <a href="{{ url_for('servertools.index') }}">Reset example</a>
+                </div>
+                {% include "_auto_update.html" %}
+                <small>Calculate and Save also send these values to the server. The toolkit does not store your plan.</small>
+            </section>
+        </form>
+        <div id="rack-results" tabindex="-1">
+            {% if error %}
+            <section class="rack-panel" id="rack-error">
+                <h2>Check your inputs</h2>
+                <p class="error" role="alert">{{ error }}</p>
+                <a href="#rack-form">Edit equipment and settings</a>
+            </section>
+            <p class="rack-notice" role="status" id="rack-retry" hidden>Review your changes and select Calculate plan to check the updated inputs.</p>
+            {% elif plan %}
+            <p class="rack-notice" role="status" id="rack-stale" hidden>Inputs changed. Select Calculate plan to update these results.</p>
+            <div id="rack-summary">
+                {% include "servertools/_summary.html" %}
+            </div>
+            {% else %}
+            <section class="rack-panel">
+                <h2>Start a new plan</h2>
+                <p>Enter your equipment’s power draw, review the supply settings and select Calculate plan.</p>
+                <p class="rack-help">For example, a machine drawing 100 W for 8 hours uses 0.8 kWh per day. Its peak draw can be higher.</p>
+            </section>
+            {% endif %}
+        </div>
+    </div>
+    {% if plan %}{% include "servertools/_breakdown.html" %}{% endif %}
+    <details class="rack-method">
+        <summary>How the estimates work</summary>
+        <ul>
+            <li>Typical and peak loads each sum quantity × watts per unit. All devices may run at once, even those scheduled for only part of a day.</li>
+            <li>Planned watts = total peak × (1 + headroom ÷ 100). Apparent power in VA = watts ÷ power factor. Single-phase current in amps = VA ÷ RMS voltage.</li>
+            <li>Target amps = circuit rating × target percentage ÷ 100. You choose the target. The planner does not check electrical code compliance.</li>
+            <li>Daily energy sums typical watts × quantity × hours ÷ 1,000. Equipment draws zero outside its scheduled hours. The flat USD rate excludes fixed fees, demand charges and cooling costs.</li>
+            <li>Heat assumes all input power becomes heat in the room. Each watt contributes about 3.412 BTU/h. Account separately for power delivered elsewhere, such as remote PoE devices.</li>
+        </ul>
+    </details>
+    <p class="rack-footnote">For planning only. Verify actual loads and applicable limits before installation. This estimate excludes inrush, phase imbalance and any other loads you have not entered.</p>
+</div>
+<script type="module" src="{{ url_for('static', filename='js/rack_power.mjs') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/auto_update.js') }}"></script>
+{% endblock %}

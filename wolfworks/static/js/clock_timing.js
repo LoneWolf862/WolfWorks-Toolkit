@@ -1,182 +1,39 @@
-document.addEventListener("DOMContentLoaded", () => {
-    const modeSelect = document.getElementById("mode");
+{
+    const form = document.getElementById("clock-timing-form");
+    const mode = form.elements.namedItem("mode");
+    const sections = form.querySelectorAll("[data-mode]");
 
-	const modes = {
-		frequency_period:
-			document.getElementById(
-				"frequency-period-fields"
-			),
-
-		cycles_time:
-			document.getElementById(
-				"cycles-time-fields"
-			),
-
-		clock_divider:
-			document.getElementById(
-				"clock-divider-fields"
-			),
-
-		timer:
-			document.getElementById(
-				"timer-fields"
-			),
-
-		pwm:
-			document.getElementById(
-				"pwm-fields"
-			),
-
-		uart:
-			document.getElementById(
-				"uart-fields"
-			),
-	};
-
-
-    function setSectionEnabled(section, enabled) {
-        section.style.display = enabled
-            ? ""
-            : "none";
-
-        const fields = section.querySelectorAll(
-            "input, select, textarea, button"
-        );
-
-        fields.forEach((field) => {
-            field.disabled = !enabled;
-        });
+    function enable(section, active) {
+        section.hidden = !active;
+        for (const field of section.querySelectorAll("input, select")) field.disabled = !active;
     }
 
+    function update() {
+        for (const section of sections) {
+            const active = section.dataset.mode === mode.value;
+            enable(section, active);
+            if (!active) continue;
 
-    function updateMode() {
-        const selectedMode = modeSelect.value;
-
-        Object.entries(modes).forEach(
-            ([modeName, section]) => {
-                setSectionEnabled(
-                    section,
-                    modeName === selectedMode
-                );
+            // Both converters submit "direction", so the browser treats the four
+            // radios as one group. Remember a separate choice for each converter.
+            const choices = [...section.querySelectorAll('input[name="direction"]')];
+            if (choices.length === 0) continue;
+            const selected = choices.find(choice => choice.checked)
+                || choices.find(choice => choice.value === section.dataset.lastDirection)
+                || choices[0];
+            selected.checked = true;
+            section.dataset.lastDirection = selected.value;
+            for (const group of section.querySelectorAll("[data-direction]")) {
+                enable(group, group.dataset.direction === selected.value);
             }
-        );
-
-        updateDirection();
-    }
-
-
-    function updateDirection() {
-        const selectedMode = modeSelect.value;
-
-        if (selectedMode === "frequency_period") {
-            updateFrequencyPeriod();
-        }
-
-        if (selectedMode === "cycles_time") {
-            updateCyclesTime();
         }
     }
 
-
-    function updateFrequencyPeriod() {
-        const section = modes.frequency_period;
-
-        if (section.style.display === "none") {
-            return;
+    form.addEventListener("change", event => {
+        if (event.target === mode || event.target.name === "direction") {
+            update();
         }
-
-        const direction = section.querySelector(
-            'input[name="direction"]:checked'
-        );
-
-        if (!direction) {
-            return;
-        }
-
-        const frequencyInput =
-            document.getElementById(
-                "frequency-input"
-            );
-
-        const periodInput =
-            document.getElementById(
-                "period-input"
-            );
-
-        const frequencySelected =
-            direction.value ===
-            "frequency_to_period";
-
-        setSectionEnabled(
-            frequencyInput,
-            frequencySelected
-        );
-
-        setSectionEnabled(
-            periodInput,
-            !frequencySelected
-        );
-    }
-
-
-    function updateCyclesTime() {
-        const section = modes.cycles_time;
-
-        if (section.style.display === "none") {
-            return;
-        }
-
-        const direction = section.querySelector(
-            'input[name="direction"]:checked'
-        );
-
-        if (!direction) {
-            return;
-        }
-
-        const cyclesInput =
-            document.getElementById(
-                "cycles-input"
-            );
-
-        const timeInput =
-            document.getElementById(
-                "time-input"
-            );
-
-        const cyclesSelected =
-            direction.value ===
-            "cycles_to_time";
-
-        setSectionEnabled(
-            cyclesInput,
-            cyclesSelected
-        );
-
-        setSectionEnabled(
-            timeInput,
-            !cyclesSelected
-        );
-    }
-
-
-    modeSelect.addEventListener(
-        "change",
-        updateMode
-    );
-
-
-    document
-        .querySelectorAll(
-            'input[name="direction"]'
-        )
-        .forEach((radio) => {
-            radio.addEventListener(
-                "change",
-                updateDirection
-            );
-        });
-
-
-    updateMode();
-});
+    });
+    window.addEventListener("pageshow", update);
+    update();
+}

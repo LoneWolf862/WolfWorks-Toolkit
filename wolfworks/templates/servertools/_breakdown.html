@@ -1,0 +1,46 @@
+<div class="rack-grid" id="rack-breakdown">
+    <section class="rack-panel">
+        <h2>Equipment breakdown</h2>
+        <p class="rack-help">Totals include every unit in the row. The bars show each group’s share of daily energy.</p>
+        {% set daily = plan.daily_kwh %}
+        <table class="rack-table equipment-totals" aria-label="Power and energy by equipment group">
+            <thead><tr>
+                <th scope="col">Equipment</th><th scope="col">Typical W</th>
+                <th scope="col">Peak W</th><th scope="col">kWh/day</th>
+            </tr></thead>
+            <tbody>
+                {% for item in plan.equipment %}
+                <tr>
+                    <th scope="row">{{ item.quantity }} × {{ item.name }}
+                        <small>{{ fmt(item.hours).removesuffix('.00') }} h/day</small>
+                    </th>
+                    <td>{{ fmt(item.running_watts).removesuffix('.00') }}</td>
+                    <td>{{ fmt(item.peak_watts).removesuffix('.00') }}</td>
+                    <td>{{ fmt(item.daily_kwh) }}
+                        <div class="usage-bar" aria-hidden="true"><span style="width: {{ '%.5f'|format(100 * item.daily_kwh / daily if daily else 0) }}%"></span></div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    <section class="rack-panel">
+        <h2>Current by supply voltage</h2>
+        <p class="rack-help">The same equipment load at each voltage, assuming a constant {{ plan.power_factor }} power factor.</p>
+        <table class="rack-table" aria-label="Single-phase current at common supply voltages">
+            <thead><tr>
+                <th scope="col">Supply</th><th scope="col">Typical</th><th scope="col">Peak</th><th scope="col">Planned</th>
+            </tr></thead>
+            <tbody>
+                {% for voltage, running, peak, planned in plan.voltage_comparison %}
+                <tr {% if voltage == plan.voltage %}class="selected-supply"{% endif %}>
+                    <th scope="row">{{ voltage }} V{% if voltage == plan.voltage %}<small>Selected</small>{% endif %}</th>
+                    <td>{{ fmt(running) }} A</td><td>{{ fmt(peak) }} A</td><td>{{ fmt(planned) }} A</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="rack-help">At {{ plan.voltage }} V, the {{ plan.limit_percent }}% target is {{ fmt(plan.target_watts).removesuffix('.00') }} W of {{ fmt(plan.rated_watts).removesuffix('.00') }} W at the full {{ plan.circuit_amps }} A rating.</p>
+    </section>
+</div>
+<p class="rack-print-info">Single phase · {{ plan.voltage }} V · {{ plan.circuit_amps }} A · {{ plan.limit_percent }}% target · PF {{ plan.power_factor }} · {{ plan.headroom }}% headroom · ${{ plan.rate }}/kWh</p>

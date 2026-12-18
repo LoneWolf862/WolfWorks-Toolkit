@@ -1,0 +1,76 @@
+{% extends "networking/base.html" %}
+{% from "networking/_common.html" import network_input, block_note %}
+{% set page_title = "Subnet Splitter" %}
+{% set introduction = "Split an IPv4 network into equal blocks by count or by the prefix you want each block to have." %}
+{% set submit_label = "Split network" %}
+
+{% block inputs %}
+    {{ network_input(fields.network) }}
+    <div class="net-field">
+        <label for="target">Subnet count or new prefix</label>
+        <input type="text" name="target" id="target" maxlength="12" required
+               value="{{ fields.target }}" placeholder="4 or /26" aria-describedby="target-hint">
+        <small id="target-hint">Enter 4 for four equal subnets, or /26 for blocks of 64 addresses.</small>
+    </div>
+{% endblock %}
+
+{% macro repeat_inputs() %}
+    <input type="hidden" name="network" value="{{ fields.network }}">
+    <input type="hidden" name="target" value="{{ fields.target }}">
+{% endmacro %}
+
+{% block results %}
+{% set example = blocks[0] %}
+<section class="network-panel">
+    <div class="net-heading">
+        <div><h2>Subnets in {{ split.parent }}</h2>
+            <strong class="network-value">{{ "{:,}".format(split.count) }} × /{{ split.prefix }}</strong>
+        </div>
+        <form class="export-form" method="post">
+            {{ repeat_inputs() }}
+            <input type="hidden" name="page" value="{{ page }}">
+            <button type="submit" name="export" value="csv" class="secondary">
+                {{ "Export CSV" if split.count <= csv_limit else "Export page CSV" }}
+            </button>
+        </form>
+    </div>
+    <p class="net-equation">{{ example.network.netmask }} · {{ "{:,}".format(split.size) }} addresses per block · {{ "{:,}".format(example.usable) }} usable</p>
+    {% if split.requested != split.count %}
+    <p class="network-note">Equal splits use powers of two. You requested {{ "{:,}".format(split.requested) }},
+        leaving <b>{{ "{:,}".format(split.count - split.requested) }} spare</b>.</p>
+    {% endif %}
+    {{ block_note(split.prefix) }}
+    <div class="table-scroll" role="region" aria-label="Subnet ranges" tabindex="0">
+        <table class="network-table split-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Subnet</th><th scope="col">First usable</th><th scope="col">Last usable</th><th scope="col">Broadcast</th></tr></thead>
+            <tbody>
+                {% for block in blocks %}
+                {% set number = first + loop.index %}
+                <tr {% if number > split.requested %}class="spare-row"{% endif %}>
+                    <th scope="row">{{ "{:,}".format(number) }}</th>
+                    <td>{{ block.network }}{% if number > split.requested %} <span class="spare-label">Spare</span>{% endif %}</td>
+                    <td data-label="First usable">{{ block.first }}</td>
+                    <td data-label="Last usable">{{ block.last }}</td>
+                    <td data-label="Broadcast">{{ block.broadcast or "—" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pages > 1 %}
+        <p class="net-caption">Showing {{ "{:,}".format(first + 1) }}–{{ "{:,}".format(stop) }} of {{ "{:,}".format(split.count) }} subnets.
+        {% if split.count > csv_limit %}Above {{ "{:,}".format(csv_limit) }} blocks, CSV includes only this page.{% endif %}</p>
+        <div class="pager">
+            <button class="secondary" type="submit" form="network-form" name="page" value="{{ page - 1 }}" {% if page == 1 %}disabled{% endif %}>Previous</button>
+            <form method="post" action="#network-output">
+                {{ repeat_inputs() }}
+                <label for="jump">Page</label>
+                <input type="number" name="page" min="1" max="{{ pages }}" value="{{ page }}" id="jump" required>
+                <span>of {{ "{:,}".format(pages) }}</span>
+                <button class="secondary" type="submit">Go</button>
+            </form>
+            <button class="secondary" type="submit" form="network-form" name="page" value="{{ page + 1 }}" {% if page == pages %}disabled{% endif %}>Next</button>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

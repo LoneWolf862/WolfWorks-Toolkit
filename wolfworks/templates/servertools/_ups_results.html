@@ -1,0 +1,79 @@
+{% set profile = result.profile %}
+{% set load = result.load %}
+{% set rows = result.capacity %}
+{% set span = [result.runtimes[0].minutes or 0, result.runtimes[1].minutes or 0] | max %}
+{% macro quantity(n) -%}{{ fmt(n).removesuffix('.00') }}{%- endmacro %}
+<section class="rack-panel battery-results">
+    <div class="rack-heading">
+        <h2>Estimated runtime</h2>
+        {% if load.reduction %}<strong class="ups-discount">{{ load.reduction }}% reduction</strong>{% endif %}
+    </div>
+    <p class="rack-help">{{ profile.label }}
+        {% if profile.source %} · <a href="{{ profile.source }}" target="_blank" rel="noopener noreferrer">Eaton data (PDF)</a>{% endif %}
+    </p>
+    {% for sample in result.runtimes %}
+    <div class="ups-scenario">
+        <div class="scenario-heading">
+            <h3>{{ sample.demand.label }} <span>· {{ quantity(sample.demand.watts) }} W</span></h3>
+            {% if sample.issue %}
+            <strong class="ups-issue">{{ sample.issue }}</strong>
+            {% else %}
+            <strong class="ups-duration">{{ fmt(sample.minutes) }} <span>min</span></strong>
+            {% endif %}
+        </div>
+        {% if sample.issue %}
+        <p class="rack-help">
+            {% if sample.demand.exceeded %}The load exceeds UPS output capacity. Check the ratings below.
+            {% elif not sample.demand.watts %}Enter a positive load to estimate runtime.
+            {% else %}Available data covers {{ profile.curve[0][0] }}–{{ profile.curve[-1][0] }} W. Supply more data or choose another profile.{% endif %}
+        </p>
+        {% else %}
+        <div class="battery-track" aria-hidden="true">
+            <span class="battery-work" style="width: {{ '%.6f'|format(100 * sample.available / span if span else 0) }}%"></span>
+            <span class="battery-stop" style="width: {{ '%.6f'|format(100 * (sample.minutes - sample.available) / span if span else 0) }}%"></span>
+        </div>
+        {% if sample.shortfall %}
+        <p class="ups-shortfall"><b>{{ fmt(sample.shortfall) }} min short</b> of the {{ quantity(load.shutdown) }} min needed for shutdown.</p>
+        {% else %}
+        <p class="ups-budget"><b>{{ fmt(sample.available) }} min</b> before shutdown · {{ quantity(load.shutdown) }} min reserved</p>
+        {% endif %}
+        {% endif %}
+    </div>
+    {% endfor %}
+    {% if span %}
+    <div class="ups-key"><span>Before shutdown</span><span>Shutdown</span></div>
+    {% endif %}
+    {% if profile.output_wh is not none %}
+    <p class="rack-help">Energy estimate from {{ quantity(profile.output_wh) }} Wh at the output ({{ values.battery_wh }} Wh × {{ values.efficiency }}% efficiency). Actual usable energy can change with load.</p>
+    {% else %}
+    <p class="rack-help"><a href="#ups-curve">View runtime curve</a>{% if profile.source %} · Eaton notes that actual times can vary by ±15% from typical values.{% endif %}</p>
+    {% endif %}
+</section>
+
+<section class="rack-panel ups-capacity">
+    <div class="rack-heading">
+        <h2>UPS capacity</h2>
+        {% if rows[1].exceeded %}<strong class="ups-issue">Peak exceeds rating</strong>
+        {% elif rows[2].exceeded %}<strong class="ups-discount">Insufficient headroom</strong>
+        {% else %}<strong class="ups-pass">Within ratings</strong>{% endif %}
+    </div>
+    <p class="rack-help">Rated {{ quantity(profile.watts) }} W / {{ quantity(profile.va) }} VA · Load power factor {{ load.power_factor }}</p>
+    <table class="rack-table ups-ratings" aria-label="UPS watt and volt-ampere utilization">
+        <thead><tr><th scope="col">Load</th><th scope="col">Watts</th><th scope="col">VA</th><th scope="col">Limits</th></tr></thead>
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <th scope="row">{{ row.label }}{% if loop.last %}<small>+{{ load.headroom }}% on peak</small>{% endif %}</th>
+                <td>{{ quantity(row.watts) }}<small>{{ fmt(row.watts_percent, 1) }}%</small></td>
+                <td>{{ quantity(row.va) }}<small>{{ fmt(row.va_percent, 1) }}%</small></td>
+                <td {% if row.exceeded %}class="over-limit"{% endif %}>{{ "Over " ~ row.exceeded if row.exceeded else "Within" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p class="rack-help">
+        {% if rows[1].exceeded %}The peak exceeds the {{ rows[1].exceeded }} rating. A longer-lasting battery cannot raise the UPS output limits.
+        {% elif rows[2].exceeded %}The peak fits, but the requested headroom exceeds the {{ rows[2].exceeded }} rating. Runtime reflects the actual load scenarios.
+        {% else %}The peak plus {{ load.headroom }}% headroom fits both output ratings. Check startup surges separately.{% endif %}
+    </p>
+</section>

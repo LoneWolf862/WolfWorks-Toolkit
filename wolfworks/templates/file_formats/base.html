@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} | WolfWorks Engineering Toolkit{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/file_formats.css') }}">
+{% endblock %}
+{% block content %}
+<div class="file-tools">
+    <div class="tool-tabs" role="navigation" aria-label="File tools">
+        {% for endpoint, label in [
+            ("file_formats.json_tools", "JSON"), ("file_formats.csv_tools", "CSV / TSV"),
+            ("file_formats.compare", "Compare formats"), ("file_formats.reference", "Reference")
+        ] %}
+        <a href="{{ url_for(endpoint) }}"
+           {% if request.endpoint == endpoint %}aria-current="page"
+           {% elif request.endpoint == "file_formats.format_detail" and endpoint == "file_formats.reference" %}aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </div>
+    <h1>{{ page_title }}</h1>
+    {% block workspace %}{% endblock %}
+</div>
+{% endblock %}

@@ -1,0 +1,188 @@
+/* Equipment entry and the calculated power budget. */
+.rack-tool { --rack-gap: 1.2rem; font-variant-numeric: tabular-nums; }
+.rack-intro, .rack-actions, .rack-heading, .rack-main-value {
+    display: flex;
+    gap: .75rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.rack-intro, .rack-heading { justify-content: space-between; }
+.rack-intro { margin-bottom: 1.55rem; }
+.rack-intro p { margin-bottom: 0; max-width: 85ch; }
+.rack-tool .rack-actions { margin: 0; gap: .55rem; }
+.rack-actions a, .rack-heading a { font-size: .9rem; }
+.rack-actions a { padding: .45rem; }
+.rack-actions button { padding-inline: .9rem; }
+.rack-actions .save-plan { background: var(--panel); color: var(--accent); border: 1px solid var(--highlight); }
+.rack-actions .save-plan:hover { background: var(--soft); }
+.rack-actions button:disabled { background: var(--layer); color: var(--muted); border-color: var(--control-line); cursor: default; }
+.rack-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+    gap: var(--rack-gap);
+}
+#rack-form, #rack-results { max-width: none; min-width: 0; margin: 0; scroll-margin-top: 1rem; }
+.rack-panel {
+    min-width: 0;
+    padding: clamp(1rem, 1.8vw, 1.45rem);
+    background: var(--panel);
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+.rack-panel + .rack-panel, #rack-breakdown { margin-top: var(--rack-gap); }
+#rack-breakdown .rack-panel { margin-top: 0; }
+.rack-panel h2 { font-size: 1.15rem; margin: 0; }
+.rack-tool .rack-heading { margin: 0; gap: .45rem; }
+.rack-help, .rack-panel small, .rack-footnote { color: var(--muted); font-size: .86rem; }
+.rack-help { margin: .68rem 0 1.05rem; }
+.rack-help:last-child { margin-bottom: 0; }
+.rack-panel > small { margin-top: .35rem; }
+.rack-panel .auto-update { margin: 1rem 0 0; }
+.device-row, .device-labels {
+    display: grid;
+    grid-template-columns: minmax(7rem, 1.85fr) minmax(3.2rem, .65fr) repeat(3, minmax(4.4rem, 1fr)) 1.8rem;
+    align-items: center;
+    gap: .5rem;
+}
+#rack-form .device-labels { margin: 0 0 .45rem; color: var(--muted); font-size: .8rem; font-weight: 600; }
+#rack-form .device-row { margin: 0; }
+#rack-form .device-row + .device-row { margin-top: .52rem; }
+.device-row label, .rack-settings label { min-width: 0; font-weight: 600; font-size: .86rem; margin: 0; }
+.device-row label span { display: none; }
+.device-row input, .rack-settings input { font-size: .95rem; font-weight: 400; padding: .48rem .52rem; }
+.device-row input[type=number] { appearance: textfield; }
+.device-row input::-webkit-inner-spin-button { appearance: none; }
+.rack-tool #devices { margin: 0 0 .8rem; }
+.remove-device { font-size: 1.22rem; font-weight: 400; border: 0; padding: 0; color: var(--muted); }
+.remove-device:hover { color: var(--danger); background: var(--danger-soft); }
+#add-device { width: 100%; border: 1px dashed var(--control-line); color: var(--accent); }
+#add-device:disabled { color: var(--muted); border-color: var(--line); }
+#rack-form .rack-settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; margin: 1.1rem 0 .9rem; }
+.rack-settings label { display: flex; flex-direction: column; justify-content: end; }
+.rack-settings input { margin-top: .28rem; }
+.rack-notice {
+    background: var(--warning-soft);
+    color: var(--warning);
+    font-size: .93rem;
+    border-left: 3px solid #d08229;
+    padding: .7rem 1rem;
+    overflow-wrap: anywhere;
+    max-width: none;
+}
+.rack-tool [inert] { opacity: .46; }
+.ups-transfer { display: flex; flex-wrap: wrap; gap: .35rem .75rem; align-items: center; margin: 0; }
+.ups-transfer small { margin: 0; }
+.ups-transfer button[type=submit] { color: var(--accent); background: var(--panel); border-color: var(--highlight); }
+.ups-transfer button[type=submit]:hover { background: var(--soft); }
+.rack-print-info { display: none; }
+
+/* Capacity bar segments stack to the planned load. The marker is the user's target. */
+.circuit-panel { --state-bg: var(--soft); --state-ink: var(--accent); }
+.circuit-panel.equal { --state-bg: var(--warning-soft); --state-ink: var(--warning); }
+.circuit-panel.over { --state-bg: var(--danger-soft); --state-ink: var(--danger); }
+.rack-state, .rack-margin { background: var(--state-bg); color: var(--state-ink); border-radius: 5px; }
+.rack-state { padding: .34rem .66rem; font-size: .86rem; }
+.rack-margin { margin: .95rem 0 0; padding: .65rem .85rem; font-size: .93rem; font-weight: 600; }
+.rack-main-value { margin: 1rem 0; align-items: baseline; color: var(--muted); gap: .18rem .72rem; font-size: .94rem; }
+.rack-main-value strong { color: var(--ink); font-size: clamp(1.85rem, 2.6vw, 2.25rem); line-height: 1.14; letter-spacing: -.045em; }
+.circuit-meter {
+    display: flex;
+    position: relative;
+    border-radius: 5px;
+    height: 1.15rem;
+    margin: 1.12rem 0 .68rem;
+    background: var(--layer);
+}
+.circuit-meter span:first-child { border-radius: 5px 0 0 5px; }
+.segment-typical { background: #08756f; }
+.segment-peak { background: #456b9f; }
+.segment-reserve { background: repeating-linear-gradient(125deg, #bb7a24 0 4px, #e6ac5d 4px 8px); }
+.circuit-meter i { position: absolute; inset-block: -.3rem; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
+.meter-key { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; color: var(--muted); font-size: .8rem; margin-bottom: .4rem; }
+.meter-key span:not(.meter-end)::before {
+    content: "";
+    display: inline-block;
+    width: 3px;
+    height: .9em;
+    background: var(--ink);
+    margin-right: .4rem;
+    vertical-align: -.03em;
+}
+.circuit-meter .rating-mark, .meter-key span.rating-mark::before { background: #a82720; }
+.meter-key .meter-end { margin-left: auto; }
+.rack-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 1.1rem 0 .6rem; gap: .7rem; }
+.rack-metrics dt { color: var(--muted); font-size: .86rem; }
+.rack-metrics dd { font-size: clamp(1.38rem, 2.2vw, 1.85rem); letter-spacing: -.035em; margin: .12rem 0 0; font-weight: 700; }
+.rack-metrics dd span { font-size: .88rem; letter-spacing: 0; }
+.rack-table { width: 100%; font-size: .93rem; }
+.rack-table :is(th, td) { border: none; border-bottom: 1px solid var(--line); text-align: right; padding: .57rem .36rem; }
+.rack-table th { background: transparent; font-weight: 600; }
+.rack-table th:first-child { text-align: left; padding-left: 0; }
+.rack-table :is(th, td):last-child { padding-right: 0; }
+.rack-table thead th { font-size: .8rem; color: var(--muted); }
+.rack-table small { margin: 0; font-size: .78rem; font-weight: normal; }
+.rack-table .selected-supply { background: var(--soft); color: var(--accent); }
+.rack-table .selected-supply th { padding-left: .38rem; }
+.circuit-figures th i { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .4rem; }
+.equipment-totals th:first-child { width: 40%; }
+.usage-bar { margin-top: .32rem; height: .3rem; border-radius: 3px; background: var(--layer); overflow: hidden; }
+.usage-bar span { display: block; height: 100%; background: var(--accent); }
+.rack-method { margin: 1.4rem 0 .7rem; }
+.rack-method summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.rack-method ul { padding-left: 1.35rem; color: var(--muted); font-size: .95rem; max-width: 95ch; }
+.rack-method li { margin-bottom: .6rem; }
+.rack-footnote { max-width: 100ch; }
+
+@container (max-width: 1100px) {
+    .rack-grid { grid-template-columns: minmax(0, 1fr); }
+    #rack-breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #rack-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rack-gap); }
+    #rack-summary .rack-panel { margin-top: 0; }
+}
+@container (max-width: 900px) {
+    #rack-summary, #rack-breakdown { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 650px) {
+    .rack-tool { --rack-gap: .9rem; }
+    .rack-intro { margin-bottom: 1rem; }
+    .rack-actions button { padding-inline: .68rem; font-size: .88rem; }
+    .rack-intro .rack-actions { gap: .38rem; }
+    .device-labels { display: none; }
+    .device-row { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: .5rem .4rem; }
+    .device-row .field-name { grid-column: 1 / -1; padding-right: 2.4rem; grid-row: 1; }
+    .remove-device { justify-self: end; width: 2rem; grid-row: 1; grid-column: 4; }
+    .device-row label span { display: block; font-size: .78rem; margin-bottom: .22rem; }
+    .device-row input, .rack-settings input { font-size: 1rem; padding-inline: .35rem; }
+    #rack-form .device-row + .device-row { border-top: 1px solid var(--line); padding-top: .85rem; margin-top: .85rem; }
+    #rack-form .rack-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+    .rack-table :is(th, td) { padding: .54rem .26rem; font-size: .85rem; }
+    .rack-table thead th { font-size: .77rem; }
+    .equipment-totals th:first-child { width: 33%; }
+    .rack-metrics dt { font-size: .8rem; }
+    .rack-metrics dd span { font-size: .77rem; }
+}
+@container (max-width: 424px) {
+    .device-row { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .7rem; }
+    .remove-device { grid-column: 2; }
+    .rack-actions { gap: .32rem; }
+    .rack-actions button { padding-inline: .56rem; }
+    .rack-metrics { grid-template-columns: minmax(0, 1fr); }
+    .rack-metrics div { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: .25rem; }
+    .rack-metrics dd { font-size: 1.17rem; }
+    .rack-table :is(td, th) { padding-inline: .15rem; font-size: .81rem; }
+    .rack-table thead th { font-size: .74rem; }
+    .circuit-figures th i { margin-right: .2rem; }
+}
+@media print {
+    :root { background: white; font-size: 12px; }
+    .tool-tabs, #rack-form, .rack-intro .rack-actions, .rack-intro p, .rack-method, #rack-message, .ups-transfer { display: none; }
+    main { width: 100%; padding: 0; }
+    #rack-summary, #rack-breakdown { display: grid; grid-template-columns: 1fr 1fr; }
+    .rack-grid { display: block; }
+    .rack-print-info { display: block; max-width: none; }
+    .rack-tool [inert], #rack-breakdown[inert], #rack-summary[inert] { display: none; }
+    .rack-panel { break-inside: avoid; }
+    .equipment-totals tr { break-inside: avoid; }
+    .circuit-figures, .usage-bar, .circuit-meter, .meter-key { print-color-adjust: exact; }
+}

@@ -1,24 +1,7 @@
 {% extends "base.html" %}
-
-{% block title %}Home | WolfWorks Engineering Toolkit{% endblock %}
-
+{% block title %}All tools | WolfWorks Engineering Toolkit{% endblock %}
 {% block content %}
-
-<h1>WolfWorks Engineering Toolkit</h1>
-
-<p>
-    Engineering, automation, server, file format,
-    and networking utilities.
-</p>
-
-<h2>Tools</h2>
-
-<ul>
-    <li>Electrical Engineering</li>
-    <li>PLC I/O Configuration</li>
-    <li>Server & Rack Planning</li>
-    <li>File Format Explorer</li>
-    <li>Network & Subnet Tools</li>
-</ul>
-
+{% set heading = "Engineering Toolkit" %}
+{% set intro = tools|length ~ " tools for circuits, automation, networks, power and data." %}
+{% include "_tools.html" %}
 {% endblock %}

@@ -1,4 +1,10 @@
+from itertools import permutations
+
+import pytest
 from markupsafe import escape
+
+from wolfworks.file_formats.formats import FILE_FORMATS
+
 
 def test_file_formats_page_loads(client):
     response = client.get(
@@ -21,16 +27,64 @@ def test_file_formats_page_lists_tools(client):
         "/file-formats/"
     )
 
-    assert b"Format Reference" in response.data
-    assert b"Data Inspector" in response.data
-    assert b"JSON Tools" in response.data
-    assert b"CSV / TSV Tools" in response.data
-    assert b"Format Converter" in response.data
-    
-    
-import pytest
+    assert "Planned tools" not in response.text
+    for path in ("reference", "json", "csv", "compare"):
+        assert f'href="/file-formats/{path}/"' in response.text
+    assert "Ohm" not in response.text and "VLAN Planner" not in response.text
 
-from wolfworks.file_formats.formats import FILE_FORMATS
+
+@pytest.mark.parametrize("kind", ["json", "csv"])
+def test_editor_only_processes_data_in_browser(client, kind):
+    path = f"/file-formats/{kind}/"
+    response = client.get(path)
+    assert response.status_code == 200
+    assert f'data-editor="{kind}"' in response.text
+    assert '<form' not in response.text
+    assert 'type="file"' in response.text
+    assert "file_editor.mjs" in response.text
+    assert response.cache_control.no_store
+    policy = response.headers["Content-Security-Policy"]
+    for rule in ("connect-src 'none'", "form-action 'none'", "object-src 'none'"):
+        assert rule in policy
+    assert client.post(path, data={"input": "test"}).status_code == 405
+
+
+@pytest.mark.parametrize("script", ["file_editor.mjs", "file_data.mjs"])
+def test_file_modules_use_javascript_mime_type(client, script):
+    with client.get("/static/js/" + script) as response:
+        assert response.status_code == 200
+        assert response.mimetype in ("application/javascript", "text/javascript")
+
+
+def test_all_comparison_pairs_preserve_order_and_match_catalog(client):
+    for left, right in permutations(FILE_FORMATS, 2):
+        response = client.get("/file-formats/compare/", query_string={"left": left, "right": right})
+        assert response.status_code == 200
+        html = response.text
+        assert html.index(f'href="/file-formats/reference/{left}/"') < html.index(
+            f'href="/file-formats/reference/{right}/"'
+        )
+        for key in (left, right):
+            for field in ("full_name", "best_for", "tradeoff"):
+                assert str(escape(FILE_FORMATS[key][field])) in html
+
+
+def test_differences_filter_and_defaults(client):
+    full = client.get("/file-formats/compare/?left=csv").text
+    assert 'aria-label="CSV and TSV"' in full
+    assert '<th scope="row">Storage</th>' in full
+    filtered = client.get("/file-formats/compare/?left=CSV&right=tsv&differences=1").text
+    assert '<th scope="row">Storage</th>' not in filtered
+    assert '<th scope="row">Extensions</th>' in filtered
+    assert 'value="1" checked' in filtered
+    assert 'aria-label="JSON and YAML"' in client.get("/file-formats/compare/").text
+
+
+@pytest.mark.parametrize("query", ["left=json&right=json", "right=unknown", "left=<bad>", "right="])
+def test_comparison_rejects_invalid_selection(client, query):
+    html = client.get("/file-formats/compare/?" + query).text
+    assert 'role="alert"' in html
+    assert '<table' not in html and '<bad>' not in html
 
 
 REQUIRED_FIELDS = {
@@ -42,6 +96,8 @@ REQUIRED_FIELDS = {
     "human_readable",
     "supports_comments",
     "common_uses",
+    "best_for",
+    "tradeoff",
 }
 
 
@@ -147,6 +203,7 @@ def test_format_detail_pages_load(
     )
 
     assert response.status_code == 200
+    assert f'href="/file-formats/compare/?left={format_id}"' in response.text
 
     assert (
         format_data["name"].encode()

@@ -1,0 +1,5 @@
+<div class="tool-tabs" role="navigation" aria-label="Power tools">
+    {% for endpoint, label in [('servertools.index', 'Rack planner'), ('servertools.ups_runtime', 'UPS runtime')] %}
+    <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+</div>

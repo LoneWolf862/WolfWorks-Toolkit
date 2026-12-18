@@ -1,0 +1,37 @@
+{% macro network_input(value, label="Parent network", optional=false) %}
+<div class="net-field">
+    <label for="network">{{ label }}</label>
+    <input type="text" name="network" id="network" value="{{ value }}" maxlength="40"
+           placeholder="192.168.10.0/24" autocapitalize="off" spellcheck="false"
+           {% if not optional %}required{% endif %} aria-describedby="mask-hint">
+    <small id="mask-hint">
+        {% if optional %}Leave blank for sizing alone. Enter a CIDR block to check the fit.
+        {% else %}Enter a prefix like /26 or a mask like /255.255.255.192.{% endif %}
+    </small>
+</div>
+{% endmacro %}
+
+{% macro growth_input(growth) %}
+<div class="net-field">
+    <label for="growth">Device growth (%)</label>
+    <input type="number" min="0" max="100" step="1" name="growth" id="growth"
+           inputmode="numeric" placeholder="0" value="{{ growth }}">
+    <small>Extra devices round up to the next whole number.</small>
+</div>
+{% endmacro %}
+
+{% macro metric(label, value) %}
+<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+{% endmacro %}
+
+{% macro export_button(label="Export CSV") %}
+<button type="submit" class="secondary" form="network-form" name="export" value="csv">{{ label }}</button>
+{% endmacro %}
+
+{% macro block_note(prefix) %}
+{% if prefix == 31 %}
+<p class="network-note">A /31 reserves both addresses for the two ends of a point-to-point link. There is no directed broadcast.</p>
+{% elif prefix == 32 %}
+<p class="network-note">A /32 identifies one address. It has no directed broadcast.</p>
+{% endif %}
+{% endmacro %}
