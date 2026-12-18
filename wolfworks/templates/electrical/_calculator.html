@@ -32,7 +32,7 @@
 {% endmacro %}
 
 {% block content %}
-<h1>{{ heading }}</h1>
+<div class="calculation-title"><h1>{{ heading }}</h1>{{ save_control() }}</div>
 <p>{{ intro }}</p>
 <div class="calculator-layout workbench">
     <section class="calculator-panel inputs">

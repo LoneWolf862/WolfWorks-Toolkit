@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Projects | WolfWorks Engineering Toolkit{% endblock %}
+
+{% block content %}
+<div class="projects-heading">
+    <div>
+        <h1>Projects</h1>
+        <p>Organize and compare calculations saved in this browser.</p>
+    </div>
+    <div class="project-commands needs-js">
+        <input type="file" id="backup-file" accept=".json,application/json" hidden>
+        <button id="import-backup" type="button">{{ icon('upload',17) }} Import JSON</button>
+        <button id="new-project" type="button" class="primary">{{ icon('plus',18) }} New project</button>
+    </div>
+</div>
+<noscript><p>Enable JavaScript to view projects saved in this browser.</p></noscript>
+<p class="error" role="alert" id="projects-error" hidden></p>
+
+<div id="project-workspace" hidden>
+    <aside class="folders" aria-label="Calculation groups">
+        <nav id="project-folders" aria-label="Projects"></nav>
+        <select id="folder-picker" aria-label="View calculations in"></select>
+        <a class="plc-shortcut" href="{{ url_for('plc.index') }}">{{ icon('plc',17) }} PLC I/O projects {{ icon('arrow',15) }}</a>
+    </aside>
+    <section class="saved-panel" aria-labelledby="group-name">
+        <div class="group-header">
+            <h2 id="group-name" tabindex="-1"></h2>
+            <div class="project-commands">
+                <button id="edit-project" type="button">{{ icon('edit',16) }} Edit</button>
+                <button id="export-backup" type="button">{{ icon('download',16) }} Export JSON</button>
+                <button id="delete-project" type="button" class="icon-btn danger" aria-label="Delete project" title="Delete project">{{ icon('delete',17) }}</button>
+            </div>
+        </div>
+        <p id="project-notes" hidden></p>
+        <a id="add-calculation" href="{{ url_for('core.home') }}" hidden>{{ icon('plus',15) }} Add a calculation</a>
+        <div class="calculation-filters" hidden>
+            <label class="find-save">
+                {{ icon('search',17) }}
+                <input type="search" id="find-calculation" aria-label="Find saved calculations" placeholder="Find a calculation" autocomplete="off">
+            </label>
+            <button id="compare-saves" type="button" disabled>{{ icon('compare',17) }} Compare <span id="selected-count"></span></button>
+        </div>
+        <p id="selection-help" role="status" hidden></p>
+        <div id="saved-list"></div>
+        <div id="project-empty" hidden>
+            <div class="folder-art">{{ icon('projects',42) }}</div>
+            <h3 id="empty-heading">No saved calculations yet</h3>
+            <p>Open a calculator, get a result and choose <strong>Save calculation</strong>.</p>
+            <div class="project-start">
+                {% for endpoint, label, family in [('electrical.ohms_law', "Ohm’s Law", 'electrical'),
+                    ('servertools.index', 'Rack power', 'servertools'), ('networking.index', 'IPv4 & CIDR', 'networking')] %}
+                <a href="{{ url_for(endpoint) }}" data-family="{{ family }}">{{ icon(family,16) }}{{ label }}</a>
+                {% endfor %}
+            </div>
+            <a href="{{ url_for('core.home') }}">Browse all tools {{ icon('arrow',15) }}</a>
+        </div>
+        <p id="no-saves" role="status" hidden>No matches. Try another name or tool.</p>
+        <p class="storage-hint" id="open-help">Open sends the saved inputs to the calculator to refresh results. Project names and notes stay in this browser.</p>
+    </section>
+</div>
+<p class="backup-hint">Export a JSON backup before clearing site data or moving to another browser. Import adds a copy.</p>
+
+<template id="folder-template">
+    <a href="{{ url_for('core.projects') }}">{{ icon('projects',17) }}<span></span><small></small></a>
+</template>
+<template id="calculation-template">
+    <article class="saved-item">
+        <div class="saved-summary">
+            <input type="checkbox" class="compare-choice">
+            <button type="button" class="show-save" aria-expanded="false">
+                <span class="saved-icon"></span>
+                <span class="saved-text"><strong></strong><small></small></span>
+                <span class="top-result"><small></small><b></b></span>
+                {{ icon('next',16) }}
+            </button>
+            <button class="open-save" type="button" aria-describedby="open-help">Open {{ icon('arrow',16) }}</button>
+        </div>
+        <div class="saved-detail" hidden>
+            <p class="saved-notes"></p>
+            <div class="project-commands">
+                <button type="button" data-edit>{{ icon('edit',15) }} Edit or move</button>
+                <button type="button" data-copy-entry>{{ icon('copy',15) }} Duplicate</button>
+                <button type="button" class="danger" data-remove>{{ icon('delete',15) }} Delete</button>
+            </div>
+            <div class="saved-values"></div>
+        </div>
+    </article>
+</template>
+<template id="comparison-template">
+    <header>
+        <h2 id="workspace-title">Compare calculations</h2>
+        <button class="icon-btn" type="button" aria-label="Close comparison">{{ icon('close',19) }}</button>
+    </header>
+    <p></p>
+    <table>
+        <thead><tr><th scope="col">Saved values</th><th scope="col"></th><th scope="col"></th></tr></thead>
+        <tbody></tbody>
+    </table>
+</template>
+<template id="calculator-catalog">
+    {% for endpoint, name, description, keywords, glyph in tools if endpoint.split('.')[0] in calculator_groups %}
+    <a data-tool="{{ endpoint }}" href="{{ url_for(endpoint) }}">{{ icon(glyph,20) }}{{ name }}</a>
+    {% endfor %}
+</template>
+{% endblock %}

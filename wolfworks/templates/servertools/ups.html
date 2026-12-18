@@ -21,6 +21,7 @@
             <p>Estimate battery time at typical and peak loads, then set aside time for shutdown.</p>
         </div>
         <div class="rack-actions">
+            {{ save_control() }}
             <button type="button" id="print-ups" hidden {% if not result %}disabled{% endif %}>Print</button>
         </div>
     </div>
@@ -92,7 +93,7 @@
                     <a href="{{ url_for('servertools.ups_runtime') }}">Reset example</a>
                 </div>
                 {% include "_auto_update.html" %}
-                <small>The toolkit does not save these values.</small>
+                <small>Saved calculations stay in this browser.</small>
             </section>
         </form>
 

@@ -1,12 +1,16 @@
 {% from "_icons.html" import icon, groups, favorite %}
 {% from "_catalog.html" import tools %}
+{% from "_projects.html" import save_control, editor %}
 {% set home = request.endpoint == 'core.home' %}
+{% set projects_page = request.endpoint == 'core.projects' %}
+{% set calculator_groups = ['electrical', 'networking', 'servertools'] %}
 {% set directory = home or request.endpoint in ['electrical.index', 'file_formats.index'] %}
 {% set views = {'all':'All tools', 'favorites':'Favorites', 'recent':'Recently used'} %}
 {% set view = request.args.get('view') if home and request.args.get('view') in views else 'all' %}
 {% set category = groups|selectattr(0, 'equalto', request.blueprint)|first %}
 {% set tool_id = 'file_formats.reference' if request.endpoint == 'file_formats.format_detail' else request.endpoint %}
 {% set current_tool = tools|selectattr(0, 'equalto', tool_id)|first %}
+{% set calculator = current_tool and request.blueprint in calculator_groups %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,7 +24,10 @@
     {% if directory %}<link rel="stylesheet" href="{{ url_for('static', filename='css/directory.css') }}">{% endif %}
     {% block styles %}{% endblock %}
     <script defer src="{{ url_for('static', filename='js/tool_search.js') }}"></script>
-    {% if current_tool and request.blueprint in ['electrical', 'networking', 'servertools'] %}
+    {% if calculator or projects_page %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/projects.css') }}">
+    {% endif %}
+    {% if calculator %}
     <script defer src="{{ url_for('static', filename='js/results.js') }}"></script>
     {% endif %}
 </head>
@@ -44,6 +51,10 @@
                 {% if key=='all' %}<small>{{ tools|length }}</small>{% elif key=='favorites' %}<small id="favorite-count" hidden></small>{% endif %}
             </a>
             {% endfor %}
+            <a href="{{ url_for('core.projects') }}" class="needs-js" title="Projects" aria-label="Projects"
+               {% if projects_page %}aria-current="page"{% endif %}>
+                {{ icon('projects') }}<span>Projects</span>
+            </a>
             <div class="nav-heading">Categories</div>
             {% for key, label, endpoint in groups %}
             <a href="{{ url_for(endpoint) }}" title="{{ label }}" aria-label="{{ label }}" data-family="{{ key }}"
@@ -65,7 +76,7 @@
                 </button>
                 <div class="crumbs">
                     <a href="{{ url_for('core.home') }}">Toolkit</a>{{ icon('next',14) }}
-                    {% if home %}{{ views[view] }}{% elif category %}<a href="{{ url_for(category[2]) }}">{{ category[1] }}</a>{% endif %}
+                    {% if home %}{{ views[view] }}{% elif projects_page %}Projects{% elif category %}<a href="{{ url_for(category[2]) }}">{{ category[1] }}</a>{% endif %}
                 </div>
             </div>
             <div class="search needs-js">
@@ -96,6 +107,10 @@
         <main>{% block content %}{% endblock %}</main>
     </div>
     <div id="notice" role="status"></div>
+    {% if calculator or projects_page %}
+    {{ editor() }}
+    <script type="module" src="{{ url_for('static', filename='js/' ~ ('projects.mjs' if projects_page else 'save_calculation.mjs')) }}"></script>
+    {% endif %}
     <template id="copy-template"><button type="button" class="icon-btn copy-value" aria-label="Copy result" title="Copy result">{{ icon('copy',16) }}{{ icon('check',16) }}</button></template>
 </body>
 </html>

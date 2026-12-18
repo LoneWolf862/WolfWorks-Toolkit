@@ -19,6 +19,15 @@ A modular, browser-based collection of engineering calculators, industrial autom
 - Electrical calculators send complete inputs to Flask as you type. Turn off **Update results as I type** to calculate manually. **Use example** loads sample inputs and calculates them. Analog scaling previews run locally until you choose **Scale Value**.
 - Networking, rack power and UPS forms default to manual submission. Enabling **Live updates** sends the current form and subsequent valid edits to the server for calculation on that page. Opening a rack plan switches back to manual mode for review.
 
+### Saved calculations and projects
+
+- Choose **Save calculation** on a valid result in any of the 12 electrical, networking, rack power and UPS calculators. Name it, add optional notes and choose a project, create one or leave it **Unfiled**. Wait for live results or calculate again after changing inputs.
+- Open **Projects** in the sidebar to search saved calculations by name, notes, project or tool. Expand a row to inspect the original inputs and key readings, edit the name or notes, move it, duplicate it or delete it. Select two calculations from the same tool to compare their saved values side by side. Highlighting compares the displayed text, so different units or formatting can show as changes.
+- Select **Open** to send the saved calculator inputs to Flask and recalculate with the current tool. This includes any equipment names or network values in the form. Project names, calculation titles and notes stay in the browser. Choose **Save changes** to update the original or **Save as new** to keep both versions.
+- Use **New project** to group work across different tools. The selected project is suggested when saving in the same tab. Deleting a project moves its calculations to **Unfiled**. PLC I/O projects use their existing separate editor and backup format. File editor contents are excluded.
+- **Export JSON** backs up the selected project, the unfiled group or the entire workspace from **All calculations**. **Import JSON** adds a copy with fresh identifiers and numbers conflicting names. Importing a file does not submit it. Review unfamiliar inputs before opening them. Treat saved results as snapshots and recalculate before relying on them.
+- Saves live in this browser profile on this site. Other users of the same profile can see them. Clearing site data or ending a private session can remove them. Keep a backup before changing devices. Version 1 `.wolfworks.json` files and the combined workspace are limited to 4 MiB each, subject to browser storage availability.
+
 ### Electrical engineering
 
 - **Ohm's Law:** Calculate voltage, current, resistance, and power from applicable inputs.
@@ -48,7 +57,7 @@ Use **Rack Power** to estimate demand on one single-phase AC circuit. Edit the e
 
 The example totals 750 W typical and 1,330 W peak. Adding 20% headroom gives 1,596 W, or 14.00 A at 120 V and a power factor of 0.95. The operating schedule uses 14 kWh/day, averaging $51.10 per month at $0.12/kWh. These are editable example values. The planner excludes inrush, other circuits and electrical code checks.
 
-**Calculate plan** and **Save JSON** send the form values to Flask for processing. The application does not store rack plans. **Open plan** reads a version 1 `.rack.json` file up to 128 KiB in the browser. Review the inputs and calculate again before saving or printing. A rejected file leaves the current list intact.
+**Calculate plan** and **Save JSON** send the form values to Flask for processing. The server does not store rack plans. **Save calculation** keeps a local snapshot in Projects. **Open plan** reads a version 1 `.rack.json` file up to 128 KiB in the browser. Review the inputs and calculate again before saving or printing. A rejected file leaves the current list intact.
 
 ### UPS runtime
 
@@ -157,7 +166,7 @@ With the virtual environment active, run the Python and JavaScript tests from th
 
 ```bash
 python -m pytest
-node --test tests/plc_projects.test.mjs tests/file_data.test.mjs
+node --test tests/plc_projects.test.mjs tests/file_data.test.mjs tests/calculations.test.mjs
 ```
 
 ### Legacy PLC data
@@ -275,6 +284,7 @@ Resources useful for developing and maintaining this project:
 - [x] Organize the tool directory, add keyboard search and filter the file format reference.
 - [ ] Expand automated tests and validate additional edge cases.
 - [x] Add theme controls, responsive navigation and mobile layouts for the tool workspaces.
+- [x] Save, organize, compare and back up calculations in browser-local projects.
 - [ ] Continue adding engineering and automation tools as independent modules.
 
 ## Project Notes

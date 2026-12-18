@@ -1,0 +1,41 @@
+{% from "_icons.html" import icon %}
+
+{% macro save_control() %}
+<div class="save-control needs-js">
+    <a id="saved-context" href="{{ url_for('core.projects') }}" hidden></a>
+    <button type="button" id="save-calculation" disabled title="Calculate a result to save it">
+        {{ icon('save',17) }}<span>Save calculation</span>
+    </button>
+</div>
+{% endmacro %}
+
+{% macro editor() %}
+<dialog id="workspace-dialog" aria-labelledby="workspace-title"></dialog>
+<template id="workspace-editor">
+    <header>
+        <h2 id="workspace-title"></h2>
+        <button type="button" class="icon-btn" data-cancel aria-label="Close">{{ icon('close',18) }}</button>
+    </header>
+    <p id="workspace-description"></p>
+    <div id="workspace-fields">
+        <label for="entry-name" id="entry-label">Calculation name</label>
+        <input id="entry-name" maxlength="80" required autocomplete="off">
+        <div id="entry-location">
+            <label for="entry-project">Project</label>
+            <select id="entry-project"></select>
+            <div id="entry-new" hidden>
+                <label for="entry-project-name">New project name</label>
+                <input id="entry-project-name" maxlength="80" disabled required autocomplete="off">
+            </div>
+        </div>
+        <label for="entry-notes">Notes <span>(optional)</span></label>
+        <textarea id="entry-notes" rows="3" maxlength="2000" placeholder="Assumptions, revisions or things to check"></textarea>
+    </div>
+    <p aria-live="assertive" class="error" hidden></p>
+    <footer>
+        <button type="button" data-cancel>Cancel</button>
+        <button type="submit" id="entry-accept"></button>
+        <button type="submit" id="entry-copy" hidden>Save as new</button>
+    </footer>
+</template>
+{% endmacro %}

@@ -15,7 +15,7 @@
         <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ title }}</a>
         {% endfor %}
     </div>
-    <h1>{{ page_title }}</h1>
+    <div class="calculation-title"><h1>{{ page_title }}</h1>{{ save_control() }}</div>
     <p>{{ introduction }}</p>
 
     <div class="network-workspace">
@@ -26,7 +26,7 @@
                 <a href="{{ url_for(request.endpoint) }}">Reset example</a>
             </div>
             {% include "_auto_update.html" %}
-            <small>The toolkit does not save your entries or contact devices.</small>
+            <small>Saved calculations stay in this browser. The toolkit does not contact devices.</small>
         </form>
 
         <div class="network-output" id="network-output" tabindex="-1">

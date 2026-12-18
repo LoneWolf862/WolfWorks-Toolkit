@@ -45,6 +45,7 @@
         <div class="rack-actions">
             {# Enter in the equipment form should calculate, even when Save comes first visually. #}
             <button type="submit" form="rack-form" hidden>Calculate plan</button>
+            {{ save_control() }}
             <input id="open-plan-file" type="file" accept="application/json,.json" hidden>
             <button type="button" id="open-plan" hidden>Open plan</button>
             <button type="submit" form="rack-form" name="export" value="json" class="save-plan" {% if not plan %}disabled{% endif %}>Save JSON</button>
@@ -90,7 +91,7 @@
                     <a href="{{ url_for('servertools.index') }}">Reset example</a>
                 </div>
                 {% include "_auto_update.html" %}
-                <small>Calculate and Save also send these values to the server. The toolkit does not store your plan.</small>
+                <small>Calculate plan and Save JSON send inputs to the server. Saved calculations stay in this browser.</small>
             </section>
         </form>
         <div id="rack-results" tabindex="-1">
