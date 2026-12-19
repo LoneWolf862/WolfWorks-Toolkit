@@ -38,9 +38,9 @@
     overflow: hidden;
     height: 1rem;
 }
-.battery-work, .ups-key span:first-child::before { background: #08756f; }
+.battery-work, .ups-key span:first-child::before { background: var(--accent); }
 .battery-stop, .ups-key span:last-child::before {
-    background: repeating-linear-gradient(125deg, #bb7a24 0 4px, #efbd70 4px 8px);
+    background: repeating-linear-gradient(125deg, #686970 0 4px, #b0b1b7 4px 8px);
 }
 .ups-budget, .ups-shortfall, .ups-scenario .rack-help { font-size: .91rem; margin: .4rem 0 0; }
 .ups-budget b { color: var(--ink); }
@@ -71,7 +71,7 @@
 .curve-plot {
     position: relative;
     height: clamp(11rem, 17vw, 14rem);
-    border: solid #97a9b5;
+    border: solid var(--subtle);
     border-width: 0 0 1px 1px;
     font-size: .8rem;
     color: var(--muted);
@@ -89,8 +89,8 @@
 .axis-zero { top: 100%; }
 .curve-point, .curve-marker { display: inline-block; background: var(--panel); border: 2px solid var(--blue); border-radius: 50%; width: .55rem; height: .55rem; }
 .curve-plot i { position: absolute; transform: translate(-50%, -50%); }
-.curve-marker { background: #08756f; width: .9rem; height: .9rem; border: 2px solid white; box-shadow: 0 0 0 1px #08756f; }
-.curve-marker.peak { background: #ad5d13; border-radius: 2px; box-shadow: 0 0 0 1px #ad5d13; }
+.curve-marker { background: var(--accent); width: .9rem; height: .9rem; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--accent); }
+.curve-marker.peak { background: var(--secondary); border-radius: 2px; box-shadow: 0 0 0 1px var(--secondary); }
 .curve-readings .curve-marker { margin: 0 .45rem .02rem .1rem; vertical-align: middle; }
 .curve-readings p { margin: .25rem 0 0; }
 .curve-readings h3:not(:first-child) { margin-top: 1rem; }

@@ -8,11 +8,14 @@ class PageLinks(HTMLParser):
         super().__init__()
         self.links = set()
         self.assets = set()
+        self.current = set()
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
         if tag == "a":
             self.links.add(values.get("href", ""))
+            if values.get("aria-current"):
+                self.current.add(values["href"])
         if tag in {"script", "img", "link"}:
             self.assets.add(values.get("src") or values.get("href"))
 
@@ -30,6 +33,23 @@ def test_home_links_directly_to_each_available_tool(client):
         "/networking/vlans/",
     } <= page.links
     assert "/static/js/tool_search.js" in page.assets
+
+
+def test_top_navigation_and_brand_are_shared_across_tools(client):
+    for path, active in (("/", "/"), ("/electrical/ohms-law/", "/electrical/"),
+                         ("/file-formats/json/", "/file-formats/"), ("/projects/", "/projects/")):
+        html = client.get(path).text
+        header = html.partition("</header>")[0]
+        nav = PageLinks()
+        nav.feed(header)
+        assert {
+            "/", "/?view=favorites", "/?view=recent", "/projects/",
+            "/electrical/", "/plc/", "/server-tools/", "/file-formats/",
+            "/networking/", "https://wolfworks.tech/",
+        } <= nav.links
+        assert nav.current == {active}
+        assert '<img src="/static/images/wolfworks.webp"' in header
+        assert 'rel="icon" type="image/webp" href="/static/images/wolfworks.webp"' in header
 
 
 def test_navigation_and_assets_resolve(client):

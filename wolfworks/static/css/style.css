@@ -1,64 +1,51 @@
 :root {
     color-scheme: dark;
-    --canvas: #0c121d;
-    --sidebar: #101824;
-    --panel: #151f2e;
-    --field: #0d1623;
-    --layer: #1d2a3c;
-    --active: #243548;
-    --line: #273549;
-    --control-line: #394c62;
-    --ink: #eff4fc;
-    --secondary: #c1cddd;
-    --muted: #a2b2c6;
-    --subtle: #889bb2;
-    --accent: #53dec4;
-    --on-action: #072a29;
-    --hover-action: #78f1d7;
-    --blue: #71baff;
-    --orange: #f5af67;
-    --violet: #b499ff;
-    --purple: #a4aaff;
-    --star: #ffd270;
+    --canvas: #111113;
+    --panel: #1d1e21;
+    --field: #141517;
+    --layer: #292a2e;
+    --line: #35363b;
+    --control-line: #515258;
+    --ink: #f5f5f6;
+    --secondary: #d3d4d9;
+    --muted: #b2b3ba;
+    --subtle: #90929b;
+    --accent: #ff9d32;
+    --on-action: #211509;
+    --hover-action: #ffb457;
+    --blue: #53ccff;
     --danger: #ff9e9e;
     --warning: #ffca80;
-    --shadow: 0 2px 5px #03091312;
-    --nav: #203449;
-    --radius: 12px;
+    --shadow: 0 2px 4px #0002;
+    --radius: 8px;
     --mono: "Cascadia Mono", Consolas, "Liberation Mono", monospace;
-    --soft: color-mix(in srgb, var(--accent) 10%, var(--panel));
+    --soft: color-mix(in srgb, var(--accent) 9%, var(--panel));
     --danger-soft: color-mix(in srgb, var(--danger) 10%, var(--panel));
     --warning-soft: color-mix(in srgb, var(--warning) 10%, var(--panel));
-    --highlight: color-mix(in srgb, var(--accent) 50%, var(--control-line));
+    --highlight: color-mix(in srgb, var(--accent) 55%, var(--control-line));
     color: var(--ink);
     background: var(--canvas);
     font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
 }
 :root[data-theme=light] {
     color-scheme: light;
-    --canvas: #f4f7fb;
-    --sidebar: #fbfcfe;
+    --canvas: #f1f1f2;
     --panel: #fff;
-    --field: #f7f9fc;
-    --layer: #e9eff5;
-    --active: #fff;
-    --line: #dbe3eb;
-    --control-line: #b9c7d4;
-    --ink: #14293e;
-    --secondary: #354e63;
-    --muted: #506579;
-    --subtle: #60768a;
-    --accent: #00776d;
+    --field: #fafafa;
+    --layer: #e8e8eb;
+    --line: #d2d2d6;
+    --control-line: #a4a5ad;
+    --ink: #1b1c20;
+    --secondary: #393a40;
+    --muted: #56575f;
+    --subtle: #696a73;
+    --accent: #a44800;
     --on-action: white;
-    --hover-action: #035d55;
-    --blue: #23659e;
-    --orange: #a65410;
-    --violet: #7051c0;
-    --purple: #5958be;
-    --star: #aa6408;
+    --hover-action: #803700;
+    --blue: #006b9c;
     --danger: #ad3037;
     --warning: #854c10;
-    --shadow: 0 2px 5px #172f4409;
+    --shadow: 0 2px 4px #00000008;
 }
 @media print {
     :root, :root[data-theme] {
@@ -66,13 +53,14 @@
         --canvas: white;
         --panel: white;
         --field: white;
-        --line: #b7c4d0;
-        --control-line: #95a7ac;
-        --layer: #edf1f4;
-        --ink: #14293e;
-        --secondary: #223448;
-        --muted: #45566a;
-        --accent: #075b54;
+        --line: #c5c5c5;
+        --control-line: #999;
+        --layer: #eee;
+        --ink: #161616;
+        --secondary: #303030;
+        --muted: #505050;
+        --accent: #843b00;
+        --blue: #00638e;
         --danger: #9e282b;
         --warning: #77430e;
         --shadow: none;
@@ -95,14 +83,14 @@ main a { color: var(--accent); text-underline-offset: .15em; }
     gap: .2rem;
     padding: .25rem;
     margin-bottom: 1.5rem;
-    border-radius: 10px;
+    border-radius: var(--radius);
     background: var(--layer);
     overflow-x: auto;
     scrollbar-width: thin;
 }
 .tool-tabs a {
     padding: .55rem .9rem;
-    border-radius: 7px;
+    border-radius: 5px;
     color: var(--secondary);
     font-weight: 600;
     font-size: .89rem;
@@ -144,7 +132,7 @@ input, select, textarea, button {
     font: inherit;
     color: var(--ink);
     background: var(--field);
-    border-radius: 8px;
+    border-radius: 6px;
     padding: .6rem .75rem;
     border: 1px solid var(--control-line);
     min-height: 44px;
@@ -200,7 +188,7 @@ th { background: var(--layer); font-weight: 600; }
 
 /* Browser-local PLC projects */
 #project-dialog { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; width: min(28rem, 92%); color: var(--ink); }
-#project-dialog::backdrop { background: #081b2eb0; }
+#project-dialog::backdrop { background: #050506b0; }
 #project-dialog form, #project-dialog h2 { margin: 0; }
 #project-dialog p { overflow-wrap: anywhere; }
 #project-dialog .dialog-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .75rem; margin: 1.3rem 0 0; }

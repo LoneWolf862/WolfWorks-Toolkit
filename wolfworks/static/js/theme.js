@@ -31,7 +31,6 @@ const toolkitPrefs = (() => {
         root.dataset.preference = ["system", "light", "dark"].includes(theme) ? theme : "dark";
         root.dataset.theme = root.dataset.preference === "system"
             ? (systemDark.matches ? "dark" : "light") : root.dataset.preference;
-        root.classList.toggle("compact", read("compact") === true);
     }
 
     root.classList.add("js");

@@ -5,9 +5,9 @@
     const {read, save, apply} = toolkitPrefs;
     const {current, view, catalog} = document.body.dataset;
     const ids = new Set(catalog.split(" "));
-    const sidebar = $("#sidebar");
-    const toggle = $("#sidebar-toggle");
-    const mobile = matchMedia("(max-width: 820px)");
+    const navToggle = $("#nav-toggle");
+    const searchToggle = $("#search-toggle");
+    const disclosures = $$(".topbar details");
     const search = $("#tool-search");
     const menu = $("#search-results");
     const collection = $(".collection");
@@ -21,40 +21,42 @@
         timer = setTimeout(() => { $("#notice").textContent = ""; }, 2400);
     }
 
-    function setDrawer(open) {
-        root.classList.toggle("drawer", open);
-        sidebar.inert = mobile.matches && !open;
-        $("#workspace").inert = open;
-        $("#scrim").hidden = !open;
-        toggle.setAttribute("aria-expanded", mobile.matches ? open : !root.classList.contains("compact"));
-        if (open) $("#close-menu").focus();
+    function closeNavigation() {
+        navToggle.setAttribute("aria-expanded", "false");
+        for (const item of disclosures) item.open = false;
     }
 
-    function closeDrawer() {
-        setDrawer(false);
-        toggle.focus();
-    }
-
-    toggle.addEventListener("click", () => {
-        if (mobile.matches) return setDrawer(true);
-        save("compact", !root.classList.contains("compact"));
-        apply();
-        setDrawer(false);
+    navToggle.addEventListener("click", () => {
+        const opening = navToggle.getAttribute("aria-expanded") === "false";
+        closeNavigation();
+        navToggle.setAttribute("aria-expanded", opening);
     });
-    mobile.addEventListener("change", () => setDrawer(false));
-    $("#close-menu").addEventListener("click", closeDrawer);
-    $("#scrim").addEventListener("click", closeDrawer);
+    matchMedia("(max-width: 1000px)").addEventListener("change", closeNavigation);
+
+    function dismissOutside(event) {
+        const target = event.target;
+        // Closing an inline submenu on pointerdown would move the link under the pointer.
+        if (navToggle.getAttribute("aria-expanded") === "true" && target.closest("#primary-links")) return;
+        if (!target.closest("#primary-links, #nav-toggle")) navToggle.setAttribute("aria-expanded", "false");
+        for (const item of disclosures) {
+            if (!item.contains(target)) item.open = false;
+        }
+        if (!target.closest(".search") && (menu || !search.value || target.closest(".topbar"))) closeSearch();
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
 
     function syncTheme() {
         apply();
         for (const button of themes) {
             button.setAttribute("aria-pressed", button.dataset.themeChoice === root.dataset.preference);
         }
-        if (!mobile.matches) setDrawer(false);
     }
     for (const button of themes) button.addEventListener("click", () => {
         save("theme", button.dataset.themeChoice);
         syncTheme();
+        closeNavigation();
+        $(".theme-picker summary").focus();
     });
 
     // Only catalog identifiers are stored. In particular, never save query
@@ -126,56 +128,80 @@
         const saved = save("favorites", remove ? list.filter(item => item !== id) : [id, ...list]);
         updateLists();
         notify(saved ? (remove ? "Removed from favorites" : "Added to favorites") : "Storage unavailable. Changes last for this page only.");
-        if (star.closest("[hidden]")) (collection.querySelector("article:not([hidden]) button") || search).focus();
+        if (star.closest("[hidden]")) {
+            const next = collection.querySelector("article:not([hidden]) button");
+            (next || (search.value ? search : $("#empty-collection a"))).focus();
+        }
     });
     $("#clear-history")?.addEventListener("click", () => {
         save("recent", []);
         search.value = "";
         updateLists();
         notify("Recent tools cleared");
-        search.focus();
+        $("#empty-collection a").focus();
     });
 
     function openSearch() {
+        closeNavigation();
+        searchToggle.setAttribute("aria-expanded", "true");
+        searchToggle.setAttribute("aria-label", "Close search");
         if (menu) menu.hidden = false;
         filter();
     }
+    function closeSearch() {
+        searchToggle.setAttribute("aria-expanded", "false");
+        searchToggle.setAttribute("aria-label", "Search tools");
+        if (menu) menu.hidden = true;
+    }
+    function resetSearch() {
+        search.value = "";
+        filter();
+        closeSearch();
+    }
+    searchToggle.addEventListener("click", () => {
+        if (searchToggle.getAttribute("aria-expanded") === "true") {
+            resetSearch();
+        } else {
+            openSearch();
+            search.focus();
+        }
+    });
     search.addEventListener("focus", openSearch);
     search.addEventListener("click", openSearch);
     search.addEventListener("input", () => {
         openSearch();
         if (!menu) window.scrollTo(0, 0);
     });
-    if (menu) {
-        const close = event => {
-            if (!event.target.closest(".search")) menu.hidden = true;
-        };
-        document.addEventListener("pointerdown", close);
-        document.addEventListener("focusin", close);
-    }
     document.addEventListener("keydown", event => {
         if (event.defaultPrevented || event.isComposing || $("dialog[open]")) return;
-        if (root.classList.contains("drawer")) {
-            if (event.key === "Escape") closeDrawer();
-            return;
+        if (event.key === "Escape") {
+            const opened = disclosures.find(item => item.open);
+            if (opened) {
+                opened.open = false;
+                opened.querySelector("summary").focus();
+                return;
+            }
+            if (navToggle.getAttribute("aria-expanded") === "true") {
+                closeNavigation();
+                navToggle.focus();
+                return;
+            }
         }
         const inSearch = event.target.closest(".search");
         const shortcut = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
         if (shortcut || (event.key === "/" && !event.altKey && !event.metaKey && !event.ctrlKey &&
             !event.target.closest("input,textarea,select,[contenteditable]"))) {
             event.preventDefault();
+            openSearch();
             search.focus();
             search.select();
-            openSearch();
         } else if (inSearch) {
             const links = $$("#search-results a:not([hidden]), .tool-card:not([hidden]) a, .quick-formats a:not([hidden])");
             if (event.key === "Escape") {
                 event.preventDefault();
-                search.value = "";
-                filter();
-                search.focus();
-                if (menu) menu.hidden = true;
-                search.blur();
+                resetSearch();
+                if (searchToggle.offsetWidth) searchToggle.focus();
+                else event.target.blur();
             } else if (event.key === "Enter" && event.target === search && links.length) {
                 event.preventDefault();
                 links[0].click();
@@ -193,9 +219,9 @@
     }
     window.addEventListener("storage", refresh);
     window.addEventListener("pageshow", () => {
-        setDrawer(false);
+        closeNavigation();
+        closeSearch();
         refresh();
     });
-    setDrawer(false);
     refresh();
 }

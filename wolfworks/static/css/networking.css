@@ -72,8 +72,8 @@
 .octet { text-align: center; color: var(--muted); font: .97rem Consolas, monospace; }
 .bits { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1px; margin-bottom: .35rem; }
 .bits span { padding-block: .46rem; border-radius: 2px; font-size: .91rem; }
-.net-bit, .shade-0 { background: #076963; color: white; }
-.host-bit { background: #dbe7f6; color: #183957; }
+.net-bit { background: var(--accent); color: var(--on-action); }
+.host-bit { background: #d5d6dc; color: #191a1d; }
 .bit-key { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem 1rem; font-size: .85rem; margin-top: 1rem; }
 .bit-key i, .vlan-table i { display: inline-block; width: .75rem; height: .75rem; margin-right: .4rem; border-radius: 3px; vertical-align: middle; }
 .network-panel .table-scroll { margin-top: 1.1rem; }
@@ -118,10 +118,11 @@
     font-size: .85rem;
     padding-block: .5rem;
 }
-.shade-1 { background: #355887; }
-.shade-2 { background: #875319; }
-.shade-3 { background: #6b5193; }
-.shade-4 { background: #953e51; }
+.shade-0 { background: #ff9d32; color: #211509; }
+.shade-1 { background: #505156; }
+.shade-2 { background: #53ccff; color: #10212c; }
+.shade-3 { background: #914600; }
+.shade-4 { background: #c3c5cd; color: #191a1d; }
 .unallocated { background: repeating-linear-gradient(135deg, var(--layer) 0 6px, var(--control-line) 6px 9px); }
 .vlan-table tbody th small { min-width: 4.5rem; max-width: 10rem; white-space: normal; overflow-wrap: anywhere; }
 .free-blocks { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; margin-top: 0; }

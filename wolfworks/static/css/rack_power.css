@@ -95,9 +95,9 @@
     background: var(--layer);
 }
 .circuit-meter span:first-child { border-radius: 5px 0 0 5px; }
-.segment-typical { background: #08756f; }
-.segment-peak { background: #456b9f; }
-.segment-reserve { background: repeating-linear-gradient(125deg, #bb7a24 0 4px, #e6ac5d 4px 8px); }
+.segment-typical { background: var(--accent); }
+.segment-peak { background: var(--blue); }
+.segment-reserve { background: repeating-linear-gradient(125deg, #686970 0 4px, #b0b1b7 4px 8px); }
 .circuit-meter i { position: absolute; inset-block: -.3rem; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
 .meter-key { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; color: var(--muted); font-size: .8rem; margin-bottom: .4rem; }
 .meter-key span:not(.meter-end)::before {

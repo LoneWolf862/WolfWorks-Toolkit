@@ -41,7 +41,7 @@
     white-space: nowrap;
 }
 #workspace-dialog {
-    border-radius: 16px;
+    border-radius: var(--radius);
     border: 1px solid var(--control-line);
     padding: clamp(1.15rem, 3.5vw, 1.7rem);
     width: min(29rem, 94vw);
@@ -49,9 +49,9 @@
     overscroll-behavior: contain;
     background: var(--panel);
     color: var(--ink);
-    box-shadow: 0 20px 80px #030a1555;
+    box-shadow: 0 20px 80px #0005;
 }
-#workspace-dialog::backdrop { background: #030b18aa; backdrop-filter: blur(3px); }
+#workspace-dialog::backdrop { background: #050506aa; backdrop-filter: blur(3px); }
 #workspace-dialog :is(form, h2, div) { margin: 0; }
 #workspace-dialog h2 { font-size: 1.35rem; }
 #workspace-dialog p { font-size: .9rem; margin: .5rem 0 1rem; overflow-wrap: anywhere; }
@@ -115,7 +115,7 @@
 }
 #project-folders p { margin: .6rem .66rem .7rem; font-size: .85rem; }
 .plc-shortcut { color: var(--muted); font-size: .86rem; margin: 1rem .75rem; text-decoration: none; }
-.plc-shortcut svg:first-child { color: var(--violet); }
+.plc-shortcut svg:first-child { color: var(--accent); }
 .plc-shortcut:hover { color: var(--ink); }
 .saved-panel { --pad: clamp(1rem, 1.9cqw, 1.55rem); padding: var(--pad); }
 .group-header h2 { overflow-wrap: anywhere; }
@@ -157,14 +157,14 @@
     width: 37px;
     height: 37px;
     border-radius: 9px;
-    background: color-mix(in srgb, var(--family) 10%, transparent);
-    color: var(--family);
+    background: var(--layer);
+    color: var(--secondary);
 }
 .saved-text, .top-result { overflow-wrap: anywhere; }
 .saved-text strong { color: var(--ink); font-size: .97rem; font-weight: 630; }
 .show-save small { margin: .15rem 0 0; font-size: .79rem; font-weight: 400; }
 .top-result { text-align: right; }
-.top-result b { font: 600 .98rem var(--mono); color: var(--family); }
+.top-result b { font: 600 .98rem var(--mono); color: var(--accent); }
 .top-result small { margin: 0 0 .15rem; }
 .open-save { color: var(--accent); background: var(--soft); border-color: transparent; }
 .open-save:hover { border-color: var(--highlight); }
@@ -197,8 +197,8 @@
 #project-empty > a:hover { text-decoration: underline; }
 .project-start { display: flex; justify-content: center; gap: .6rem; flex-wrap: wrap; }
 .project-start a { font-size: .86rem; color: var(--ink); padding: .6rem .8rem; background: var(--field); border-radius: 8px; border: 1px solid var(--line); text-decoration: none; }
-.project-start svg { color: var(--family); }
-.project-start a:hover { border-color: var(--family); }
+.project-start svg { color: var(--secondary); }
+.project-start a:hover { border-color: var(--accent); }
 
 #workspace-dialog:has(table) { width: min(46rem, 94vw); }
 #workspace-dialog table { table-layout: fixed; width: 100%; font-size: .9rem; }

@@ -131,9 +131,9 @@
 }
 .compare-form div { margin: 0; }
 .comparison { table-layout: fixed; width: 100%; }
-.comparison thead th { background: var(--nav); color: white; font-size: 1.02rem; }
+.comparison thead th { background: #303136; color: white; font-size: 1.02rem; }
 .comparison thead th:not(:first-child) { width: 40%; }
-.comparison thead a { color: white; text-decoration-color: #77d7c9; }
+.comparison thead a { color: white; text-decoration-color: #ff9d32; }
 .comparison tbody th { font-size: .93rem; background: var(--layer); }
 .comparison .different th { box-shadow: inset 4px 0 var(--accent); }
 .comparison td { vertical-align: top; }

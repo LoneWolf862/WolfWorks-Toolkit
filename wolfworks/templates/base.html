@@ -7,7 +7,7 @@
 {% set directory = home or request.endpoint in ['electrical.index', 'file_formats.index'] %}
 {% set views = {'all':'All tools', 'favorites':'Favorites', 'recent':'Recently used'} %}
 {% set view = request.args.get('view') if home and request.args.get('view') in views else 'all' %}
-{% set category = groups|selectattr(0, 'equalto', request.blueprint)|first %}
+{% set logo = url_for('static', filename='images/wolfworks.webp') %}
 {% set tool_id = 'file_formats.reference' if request.endpoint == 'file_formats.format_detail' else request.endpoint %}
 {% set current_tool = tools|selectattr(0, 'equalto', tool_id)|first %}
 {% set calculator = current_tool and request.blueprint in calculator_groups %}
@@ -17,7 +17,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}WolfWorks Engineering Toolkit{% endblock %}</title>
-    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/toolkit.svg') }}">
+    <link rel="icon" type="image/webp" href="{{ logo }}">
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/shell.css') }}">
@@ -32,80 +32,70 @@
     {% endif %}
 </head>
 <body data-view="{{ view }}" data-current="{{ current_tool[0] if current_tool else '' }}" data-catalog="{{ tools|map(attribute=0)|join(' ') }}">
-    <aside id="sidebar" aria-label="Toolkit navigation">
-        <div class="brand-row">
+    <header class="site-header">
+        <nav class="topbar" aria-label="Main">
             <a class="brand" href="{{ url_for('core.home') }}" aria-label="WolfWorks Engineering Toolkit">
-                <svg width="38" height="32" viewBox="0 0 38 32" fill="none" aria-hidden="true">
-                    <path d="M2 6l8 20 9-20 9 20 8-20M10 6l9 20 9-20" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/>
-                </svg>
-                <span>WolfWorks<small>Toolkit</small></span>
+                <img src="{{ logo }}" alt="" width="56" height="56">
+                WolfWorks
             </a>
-            <button type="button" id="close-menu" class="icon-btn needs-js" aria-label="Close navigation">{{ icon('close') }}</button>
-        </div>
-        <nav aria-label="Main">
-            <div class="nav-heading">Workspace</div>
-            {% for key, label in views.items() %}
-            <a href="{{ url_for('core.home') if key=='all' else url_for('core.home', view=key) }}" title="{{ label }}" aria-label="{{ label }}"
-               {% if key!='all' %}class="needs-js"{% endif %} {% if home and view==key %}aria-current="page"{% endif %}>
-                {{ icon(key) }}<span>{{ label }}</span>
-                {% if key=='all' %}<small>{{ tools|length }}</small>{% elif key=='favorites' %}<small id="favorite-count" hidden></small>{% endif %}
-            </a>
-            {% endfor %}
-            <a href="{{ url_for('core.projects') }}" class="needs-js" title="Projects" aria-label="Projects"
-               {% if projects_page %}aria-current="page"{% endif %}>
-                {{ icon('projects') }}<span>Projects</span>
-            </a>
-            <div class="nav-heading">Categories</div>
-            {% for key, label, endpoint in groups %}
-            <a href="{{ url_for(endpoint) }}" title="{{ label }}" aria-label="{{ label }}" data-family="{{ key }}"
-               {% if request.blueprint == key %}aria-current="{{ 'page' if request.endpoint == endpoint else 'true' }}"{% endif %}>
-                {{ icon(key) }}<span>{{ label }}</span>
-            </a>
-            {% endfor %}
-        </nav>
-        <a href="https://wolfworks.tech/" class="back-link" title="WolfWorks website" aria-label="WolfWorks website">
-            <span>wolfworks.tech</span>{{ icon('external',17) }}
-        </a>
-    </aside>
-    <div id="scrim" hidden></div>
-    <div id="workspace">
-        <header class="topbar">
-            <div class="location">
-                <button class="icon-btn needs-js" id="sidebar-toggle" type="button" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="true">
-                    {{ icon('sidebar',21) }}{{ icon('menu',21) }}
-                </button>
-                <div class="crumbs">
-                    <a href="{{ url_for('core.home') }}">Toolkit</a>{{ icon('next',14) }}
-                    {% if home %}{{ views[view] }}{% elif projects_page %}Projects{% elif category %}<a href="{{ url_for(category[2]) }}">{{ category[1] }}</a>{% endif %}
-                </div>
+            <button id="nav-toggle" type="button" class="icon-btn needs-js" aria-label="Navigation" aria-controls="primary-links" aria-expanded="false">
+                {{ icon('menu',22) }}{{ icon('close',22) }}
+            </button>
+            <div id="primary-links">
+                <details class="toolkit-menu">
+                    <summary>Toolkit {{ icon('down',14) }}</summary>
+                    <div class="dropdown">
+                        {% for key, label in views.items() %}
+                        <a href="{{ url_for('core.home') if key == 'all' else url_for('core.home', view=key) }}"
+                           {% if key != 'all' %}class="needs-js"{% endif %} {% if home and view == key %}aria-current="page"{% endif %}>
+                            {{ icon(key,17) }}{{ label }}
+                            {% if key == 'favorites' %}<small id="favorite-count" hidden></small>{% endif %}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </details>
+                {% for key, label, endpoint in groups %}
+                <a href="{{ url_for(endpoint) }}"
+                   {% if request.blueprint == key %}aria-current="{{ 'page' if request.endpoint == endpoint else 'true' }}"{% endif %}>{{ 'Server' if key == 'servertools' else label }}</a>
+                {% endfor %}
+                <a href="{{ url_for('core.projects') }}" class="needs-js" {% if projects_page %}aria-current="page"{% endif %}>Projects</a>
+                <a href="https://wolfworks.tech/" class="site-link">wolfworks.tech {{ icon('external',15) }}</a>
             </div>
-            <div class="search needs-js">
-                {{ icon('search',18) }}
-                {% set placeholder = {'file_formats.index': 'Search file tools', 'electrical.index': 'Search electrical tools'}.get(request.endpoint, 'Search tools') %}
-                <input type="search" id="tool-search" autocomplete="off" aria-label="{{ placeholder }}" placeholder="{{ placeholder }}…" aria-keyshortcuts="/ Control+k Meta+k">
-                <kbd aria-hidden="true">/</kbd>
-                {% if not directory %}
-                <div id="search-results" hidden>
-                    {% for endpoint, name, description, keywords, glyph in tools %}
-                    <a href="{{ url_for(endpoint) }}" data-family="{{ endpoint.split('.')[0] }}" data-keywords="{{ keywords }} {{ description }}">
-                        {{ icon(glyph, 18) }}{{ name }}
-                    </a>
-                    {% endfor %}
-                    <p id="no-tools" hidden>No matching tools. Try another keyword.</p>
+            <div class="utilities needs-js">
+                <div class="search">
+                    <button type="button" class="icon-btn" id="search-toggle" aria-label="Search tools" aria-controls="search-box" aria-expanded="false">
+                        {{ icon('search') }}{{ icon('close') }}
+                    </button>
+                    <div id="search-box">
+                        {{ icon('search',17) }}
+                        {% set placeholder = {'file_formats.index': 'Search file tools', 'electrical.index': 'Search electrical tools'}.get(request.endpoint, 'Search tools') %}
+                        <input type="search" id="tool-search" autocomplete="off" aria-label="{{ placeholder }}" placeholder="{{ placeholder }}" aria-keyshortcuts="/ Control+k Meta+k">
+                        <kbd aria-hidden="true">/</kbd>
+                        {% if not directory %}
+                        <div id="search-results" class="dropdown" hidden>
+                            {% for endpoint, name, description, keywords, glyph in tools %}
+                            <a href="{{ url_for(endpoint) }}" data-keywords="{{ keywords }} {{ description }}" data-family="{{ endpoint.split('.')[0] }}">
+                                {{ icon(glyph,18) }}{{ name }}
+                            </a>
+                            {% endfor %}
+                            <p id="no-tools" hidden>No matching tools. Try another keyword.</p>
+                        </div>
+                        {% endif %}
+                    </div>
                 </div>
-                {% endif %}
-            </div>
-            <div class="preferences needs-js">
                 {% if current_tool %}{{ favorite(current_tool[0], current_tool[1]) }}{% endif %}
-                <div class="theme-picker" role="group" aria-label="Color theme">
-                    {% for mode in ['light', 'dark', 'system'] %}
-                    <button class="icon-btn" type="button" data-theme-choice="{{ mode }}" title="{{ mode|title }} theme" aria-label="{{ mode|title }} theme">{{ icon(mode,17) }}</button>
-                    {% endfor %}
-                </div>
+                <details class="theme-picker">
+                    <summary class="icon-btn" aria-label="Color theme" title="Color theme">{{ icon('light') }}{{ icon('dark') }}{{ icon('system') }}</summary>
+                    <div class="dropdown" role="group" aria-label="Color theme">
+                        {% for mode in ['light', 'dark', 'system'] %}
+                        <button type="button" data-theme-choice="{{ mode }}">{{ icon(mode,17) }}{{ mode|title }}</button>
+                        {% endfor %}
+                    </div>
+                </details>
             </div>
-        </header>
-        <main>{% block content %}{% endblock %}</main>
-    </div>
+        </nav>
+    </header>
+    <main>{% block content %}{% endblock %}</main>
     <div id="notice" role="status"></div>
     {% if calculator or projects_page %}
     {{ editor() }}
