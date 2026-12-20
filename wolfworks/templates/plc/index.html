@@ -4,8 +4,8 @@
 {% include 'plc/_tabs.html' %}
 <div class="plc-editor">
     <h1>PLC I/O Configurator</h1>
-    <p>Projects stay in this browser profile. Anyone using the same profile can see them.
-        Export JSON for a full backup or use CSV for spreadsheets.</p>
+    <p>Keep I/O lists with their calculations in <a id="view-project" href="{{ url_for('core.projects') }}">Projects</a>.
+        Anyone using this browser profile can see its saves.</p>
     <noscript><p class="error">Enable JavaScript to use the local project editor.</p></noscript>
     <p id="storage-warning" class="error" role="alert" hidden></p>
     <p id="project-message" role="status" aria-live="polite"></p>
@@ -27,16 +27,20 @@
 
     <section class="project-bar" aria-label="Project controls">
         <div class="project-picker">
-            <label for="project">Project</label>
+            <label for="project">I/O list</label>
             <select id="project" disabled></select>
         </div>
+        <div class="project-picker">
+            <label for="list-folder">Project</label>
+            <select id="list-folder" disabled></select>
+        </div>
         <div class="project-actions">
-            <button type="button" id="new-project">New project</button>
+            <button type="button" id="new-project">New list</button>
             <button type="button" id="rename-project">Rename</button>
             <button type="button" id="import-project">Import JSON</button>
             <input type="file" id="project-file" accept="application/json,.json" hidden>
             <button type="button" id="export-project">Export JSON</button>
-            <button type="button" class="danger" id="delete-project">Delete project</button>
+            <button type="button" class="danger" id="delete-project">Delete list</button>
         </div>
     </section>
 
@@ -100,7 +104,7 @@
                 <button type="button" id="export-csv">Export CSV</button>
                 <button type="button" id="csv-template">CSV template</button>
             </div>
-            <small>Import creates a new project. Files stay in this browser. Use UTF-8 up to 2 MiB.</small>
+            <small>Import creates a new list in the selected project. Files stay in this browser. Use UTF-8 up to 2 MiB.</small>
             <p id="point-count"></p>
             <div class="table-scroll" tabindex="0" role="region" aria-label="Configured points">
                 <table id="points-table" data-scaling-url="{{ url_for('electrical.analog_scaling') }}" hidden>

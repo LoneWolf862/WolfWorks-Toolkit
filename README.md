@@ -24,16 +24,24 @@ A modular, browser-based collection of engineering calculators, industrial autom
 
 - Choose **Save calculation** on a valid result in any of the 14 calculators. Name it, add optional notes and choose a project, create one or leave it **Unfiled**. Wait for live results or calculate again after changing inputs.
 - Open **Projects** in the top navigation to search saved calculations by name, notes, project or tool. Expand a row to inspect the original inputs and key readings, edit the name or notes, move it, duplicate it or delete it. Select two calculations from the same tool to compare their saved values side by side. Highlighting compares the displayed text, so different units or formatting can show as changes.
-- Select **Open** to recalculate with the current tool. The register decoder and unit converter reopen locally. Other calculators send inputs to Flask, including any equipment names or network values in the form. Project names, calculation titles and notes stay in the browser. Choose **Save changes** to update the original or **Save as new** to keep both versions.
-- Use **New project** to group work across different tools. The selected project is suggested when saving in the same tab. Deleting a project moves its calculations to **Unfiled**. PLC I/O projects use their existing separate editor and backup format. File editor contents are excluded.
-- **Export JSON** backs up the selected project, the unfiled group or the entire workspace from **All calculations**. **Import JSON** adds a copy with fresh identifiers and numbers conflicting names. Importing a file does not submit it. Review unfamiliar inputs before opening them. Treat saved results as snapshots and recalculate before relying on them.
-- Saves live in this browser profile on this site. Other users of the same profile can see them. Clearing site data or ending a private session can remove them. Keep a backup before changing devices. Version 1 `.wolfworks.json` files and the combined workspace are limited to 4 MiB each, subject to browser storage availability.
+- Select **Open** to recalculate with the current tool. The register decoder, unit converter and offline analog preview reopen locally. Other calculations send inputs to Flask, including any equipment names or network values in the form. Project names, calculation titles and notes stay in the browser. Choose **Save changes** to update the original or **Save as new** to keep both versions.
+- Use **New project** to group PLC I/O lists with electrical calculations, network plans and server equipment. Use **Add I/O list** to start one in the selected project. Find lists by tag, address or description and use **Edit or move** to reassign one. Deleting a project moves its calculations and lists to **Unfiled**. File editor contents are excluded.
+- Choose **Templates** to start from a ball and plate controller, network closet or 4–20 mA sensor interface. Check all example inputs against your equipment. **Save as template** keeps an independent copy of a project's notes, calculations and lists for reuse. Deleting a template leaves its copies intact.
+- Existing browser-local PLC lists appear in **Unfiled**, even when a project has the same name. Opening the page leaves both original stores untouched. The first successful save combines the records and verifies the written workspace before removing the previous PLC key. Use **Download old PLC data** before that save for a separate copy. If an older copy cannot be combined, it remains separate and a warning appears.
+
+### Backups and offline access
+
+- **Back up everything** on Projects downloads one version 2 `.wolfworks.json` file including templates, saved calculations and I/O lists. **Export JSON** saves the selected project or **Unfiled**. Search filters affect the report only. Check that the file finished downloading before clearing site data or switching devices.
+- **Import JSON** previews the contents before adding copies with new identifiers and numbered names where needed. It accepts workspace backups, version 1 calculation backups, PLC list downloads and individual `.plc.json` files. Imported readings are snapshots. Review unfamiliar inputs before opening them. The workspace limit is 4 MiB with a 2 MiB limit per I/O list, subject to available browser storage.
+- Open **Toolkit → Offline access** while connected, then choose **Enable offline access**. Wait for the ready message. For a shortcut, use **Install app** or **Add to Home Screen** where supported. Downloads require HTTPS or localhost.
+- Offline tools include Projects, templates, reports, backups, PLC I/O, register decoding, unit conversion, the analog scaling preview, JSON and CSV editors and the file format reference. Reconnect to run server calculations or compare file formats.
+- The service worker downloads a fixed set of anonymous blank pages and static assets. It never saves form submissions, personal results or exports. **Remove downloads** leaves projects intact. Clearing site data or ending a private session can erase both.
 
 ### Reports and privacy
 
-- On a calculator, select **PDF report** for the current inputs, results, calculation steps and available schematics or UPS curve. On **Projects**, expand one calculation for its report or use the group report for all visible search results. The number on the button shows how many calculations will be included. The comparison checkboxes only control **Compare**.
+- On a calculator, select **PDF report** for the current inputs, results, calculation steps and available schematics or UPS curve. On **Projects**, expand one calculation for its report or use the group report for all visible calculations and I/O lists. Clear search to include the whole project. Lists include assignments and five-point calibration references with blank measured values for each analog channel. The comparison checkboxes only control **Compare**.
 - Project reports use saved readings without submitting or recalculating them. Open a calculation first to include its current working. Review the title, assumptions and notes, then select **Print / Save PDF** and choose **Save as PDF** in the browser. Report edits leave saved data unchanged.
-- The public routes do not read or write the legacy PLC database. Flask processes submissions for the current request and marks dynamic responses `private, no-store`. The local editors, decoder and converter block form submissions and network fetches. The Projects page permits same-site forms so you can explicitly reopen a server calculation.
+- The public routes do not read or write the legacy PLC database. Flask handles submissions for the current request and marks ordinary dynamic responses `private, no-store`. The offline installer can download allowlisted blank pages with a special header and no credentials. The local editors, decoder and converter block form submissions and network fetches. The Projects page permits same-site forms so you can explicitly reopen a server calculation.
 - Use separate browser profiles on shared computers. Saved data is scoped to the site and browser profile. Anyone using that profile can see those saves. Exported reports and backups are ordinary files, so choose a private download location.
 
 ### Electrical engineering
@@ -51,12 +59,12 @@ A modular, browser-based collection of engineering calculators, industrial autom
 
 - **Register Decoder** converts 16-, 32- and 64-bit values between hex, binary, decimal words, signed and unsigned integers and IEEE 754 floating point (32/64 bits). Choose the wire byte order or toggle an individual bit. Wire words are unsigned 16-bit decimal values in transmission order.
 - In **I/O Configurator**, download **CSV template** for example digital and analog rows. Import UTF-8 CSV or TSV up to 2 MiB. Use `tag_name`, `io_type` and `address` plus an optional `description`. AI and AO rows also require `signal_min`, `signal_max`, `signal_unit`, `engineering_min`, `engineering_max` and `engineering_unit`. Leave range fields empty for digital points.
-- CSV import validates the entire list before asking you to name a new project. Repeated tags or addresses are rejected. **Export CSV** includes saved points and prefixes formula-like cells with an apostrophe for spreadsheets. Use JSON for a complete project backup.
-- Create, rename and switch between projects. Add, edit and remove DI, DO, AI and AO tags. Tag names and addresses are unique within each project, ignoring case.
+- CSV import validates the entire list before asking you to name a new list. Repeated tags or addresses are rejected. **Export CSV** includes saved points and prefixes formula-like cells with an apostrophe for spreadsheets.
+- Create, rename and switch between I/O lists. Select **Project** to move a list or create a project. Add, edit and remove DI, DO, AI and AO tags. Tag names and addresses are unique within each list, ignoring case.
 - Choose **Scale** on a saved AI or AO point to open the calculator in a separate tab. Inputs start with signal-to-engineering conversion and outputs start in reverse. Edits in the calculator leave the saved point unchanged.
-- The shortcut uses a browser URL fragment containing only the I/O type, range limits and units. The calculator clears the fragment after reading it. **Scale Value** submits the conversion direction, value, ranges and units to Flask. Project names, tag names, descriptions and PLC addresses stay in the editor.
+- The shortcut uses a browser URL fragment with the I/O type, limits, units and an optional project ID to suggest where to save. The calculator clears the fragment after reading it. **Scale Value** submits the conversion direction, value, ranges and units to Flask. Project names, tag names, descriptions and PLC addresses stay in the browser.
 - Project data stays in local storage for the current browser profile and site origin. Other people using that profile can see it. Clearing site data or ending a private browsing session can remove it.
-- Use **Export JSON** to back up the selected project, then **Import JSON** on another device to add a copy. A matching name gets a numbered suffix. Import accepts version 1 project files up to 2 MiB. Total storage depends on the browser.
+- Use **Export JSON** in the PLC editor to back up just the selected list. **Import JSON** adds a copy to the selected project, numbering any matching names. The editor accepts version 1 PLC files up to 2 MiB. Use Projects for a complete backup.
 - If storage is unavailable, the editor warns you when work is temporary or a save fails. Export before leaving a temporary session. Reload a stale tab before making further edits.
 
 ### Server and rack power planning
@@ -268,7 +276,7 @@ This architecture separates development from deployment and permits testing chan
 - UPS tests cover the rack transfer, data points, interpolation, energy conversion, independent watt and VA limits, runtime reductions and shutdown shortfalls.
 - File tool tests cover all ordered pairs in the catalog, editor request restrictions, JSON syntax and number preservation, quoted fields, missing columns, formula warnings and conversion limits.
 - Node's built-in test runner covers local projects, duplicate detection, analog ranges, calculator transfers, editing, import, stale tabs and storage failures.
-- For a browser smoke test, create a sample AI tag and reload, export and import it, and confirm that a second project can reuse its address. Switch between frequency and cycles modes. At 50 MHz, 250 µs should give 12,500 cycles. Check navigation and the reference table at phone width.
+- For a browser smoke test, create a project from a template, edit a tag, reload and preview the report. Export the workspace and check a separate browser profile is empty before restoring it there. Enable offline access, disconnect, open Projects and edit a list. Remove downloads and confirm saved items remain. Check navigation and tables at phone width.
 
 **Limitations:** Passing tests does not mean all planned features exist or that every edge case has been exercised. Engineering results should be independently verified before use in safety-critical or production control systems.
 
@@ -298,6 +306,7 @@ Resources useful for developing and maintaining this project:
 - [ ] Expand automated tests and validate additional edge cases.
 - [x] Add theme controls, responsive navigation and mobile layouts for the tool workspaces.
 - [x] Save, organize, compare and back up calculations in browser-local projects.
+- [x] Combine project reports, PLC lists and templates, and offer offline access to local tools.
 - [ ] Continue adding engineering and automation tools as independent modules.
 
 ## Project Notes

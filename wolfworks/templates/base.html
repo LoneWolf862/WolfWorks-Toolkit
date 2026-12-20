@@ -19,6 +19,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}WolfWorks Engineering Toolkit{% endblock %}</title>
     <link rel="icon" type="image/webp" href="{{ logo }}">
+    <link rel="manifest" href="{{ url_for('core.manifest') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/wolfworks-192.png') }}">
+    <meta name="theme-color" content="#171719">
+    <script defer src="{{ url_for('static', filename='js/offline.js') }}"></script>
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/shell.css') }}">
@@ -54,6 +58,9 @@
                             {% if key == 'favorites' %}<small id="favorite-count" hidden></small>{% endif %}
                         </a>
                         {% endfor %}
+                        <a href="{{ url_for('core.offline') }}" {% if request.endpoint == 'core.offline' %}aria-current="page"{% endif %}>
+                            {{ icon('download',17) }}Offline access
+                        </a>
                     </div>
                 </details>
                 {% for key, label, endpoint in groups %}
@@ -97,7 +104,10 @@
             </div>
         </nav>
     </header>
-    <main>{% block content %}{% endblock %}</main>
+    <main>
+        <p id="offline-notice" role="status" hidden>You're offline. <a href="{{ url_for('core.offline') }}">See available tools</a></p>
+        {% block content %}{% endblock %}
+    </main>
     <div id="notice" role="status"></div>
     {% if calculator or projects_page %}
     {{ editor() }}

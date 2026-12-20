@@ -108,7 +108,7 @@ export function importedCopy(data, projects) {
     return project;
 }
 
-function validateList(data) {
+export function validateList(data) {
     if (!Array.isArray(data) || !data.length) throw new Error("Invalid project list.");
     const projects = data.map(validateProject);
     if (new Set(projects.map(p => key(p.name))).size !== projects.length) {

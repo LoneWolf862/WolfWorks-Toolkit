@@ -1,3 +1,5 @@
+import mimetypes
+
 from flask import Flask, request
 
 from wolfworks.extensions import db, migrate
@@ -5,6 +7,8 @@ from wolfworks.electrical.formatting import format_engineering
 
 
 def create_app(test_config=None):
+    # Some Windows installations still serve the app icon as octet-stream.
+    mimetypes.add_type("image/webp", ".webp")
     app = Flask(__name__)
 
     # Database configuration
@@ -23,6 +27,7 @@ def create_app(test_config=None):
 
     # Blueprints
     from wolfworks.core import core_bp
+    from wolfworks.core.offline import is_offline_download
     app.register_blueprint(core_bp)
 
     from wolfworks.electrical import electrical_bp
@@ -46,6 +51,10 @@ def create_app(test_config=None):
         if request.endpoint != "static":
             response.headers["Cache-Control"] = "private, no-store"
             response.headers["Referrer-Policy"] = "no-referrer"
+            if is_offline_download(response):
+                response.headers["X-Toolkit-Offline"] = "shell"
+                response.headers["Cache-Control"] = "private, max-age=0, must-revalidate"
+                response.vary.add("X-Toolkit-Offline")
         # The Projects page can reopen an existing calculator with a same-site
         # POST. Local editors have no reason to send a form or fetch any data.
         if request.endpoint in {

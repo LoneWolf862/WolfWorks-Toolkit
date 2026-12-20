@@ -264,7 +264,17 @@ main {
     .topbar .icon-btn { width: 36px; }
     .topbar, .utilities { gap: 0; }
 }
+.offline-access { max-width: 46rem; margin-inline: auto; }
+.offline-access h2 { margin: 1.75rem 0 .5rem; }
+.offline-access section h2 { margin-top: 0; }
+.offline-access p, .offline-access li { color: var(--secondary); line-height: 1.6; margin-block: .6rem; }
+.offline-access section p:last-child { margin-bottom: 0; }
+.offline-access section { margin-top: 1.4rem; }
+.offline-access ul { padding-left: 1.2rem; }
+.offline-access li::marker { color: var(--accent); }
+.offline-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1rem 0; }
+#offline-notice { background: var(--panel); border-left: 3px solid var(--accent); padding: .7rem 1rem; margin: 0 0 1rem; }
 @media print {
-    .site-header, body::before, #notice, .copy-value { display: none !important; }
+    .site-header, body::before, #notice, #offline-notice, .copy-value { display: none !important; }
     main { padding: 0; container-type: normal; }
 }

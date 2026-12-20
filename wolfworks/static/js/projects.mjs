@@ -1,5 +1,7 @@
-import {openWorkspace, STORAGE_KEY, MAX_BYTES, uniqueName} from "./calculations.mjs";
-import {byId, confirmDelete, editCalculation, editProject, notify} from "./workspace_dialog.mjs";
+import {openWorkspace, STORAGE_KEY, MAX_BYTES, uniqueName, inspectBackup} from "./calculations.mjs";
+import {STORAGE_KEY as PLC_KEY} from "./plc_projects.mjs";
+import {byId, confirmDelete, confirmImport, copyProject, editList, editCalculation, editProject, notify} from "./workspace_dialog.mjs";
+import {builtins} from "./project_templates.mjs";
 import {previewReport, values} from "./reports.mjs";
 
 const catalog = new Map([...byId("calculator-catalog").content.querySelectorAll("a")]
@@ -15,6 +17,9 @@ let group;
 let folder;
 let items;
 let visibleItems;
+let lists;
+let visibleLists;
+const plcUrl = byId("add-list").href;
 
 function element(tag, text) {
     const node = document.createElement(tag);
@@ -46,10 +51,12 @@ function showGroup() {
     try { sessionStorage.setItem(STORAGE_KEY + ".selected", group || ""); } catch { /* Optional. */ }
     items = store.calculations.filter(c => group === null || c.projectId === group)
         .sort((a, b) => b.updated - a.updated);
+    lists = store.lists.filter(l => group === null || l.projectId === group);
     folders.replaceChildren();
     folderPicker.replaceChildren();
     const counts = new Map();
-    for (const item of store.calculations) counts.set(item.projectId, (counts.get(item.projectId) || 0) + 1);
+    const all = [...store.calculations, ...store.lists];
+    for (const item of all) counts.set(item.projectId, (counts.get(item.projectId) || 0) + 1);
     function addFolder(key, label, count) {
         const link = byId("folder-template").content.firstElementChild.cloneNode(true);
         const hash = key === null ? "all" : key || "unfiled";
@@ -60,22 +67,27 @@ function showGroup() {
         folders.append(link);
         folderPicker.append(new Option(label + " (" + count + ")", hash, false, group === key));
     }
-    addFolder(null, "All calculations", store.calculations.length);
+    addFolder(null, "All items", all.length);
     addFolder("", "Unfiled", counts.get("") || 0);
     folders.append(element("h3", "My projects"));
     for (const project of store.projects) addFolder(project.id, project.name, counts.get(project.id) || 0);
-    if (!store.projects.length) folders.append(element("p", "Create a project to group related calculations."));
+    if (!store.projects.length) folders.append(element("p", "Create a project to group calculations and PLC lists."));
 
-    byId("group-name").textContent = group === null ? "All calculations" : groupName(group);
+    byId("group-name").textContent = group === null ? "All items" : groupName(group);
     byId("project-notes").textContent = folder?.notes || "";
     byId("project-notes").hidden = !folder?.notes;
-    byId("add-calculation").hidden = !folder || !items.length;
+    const total = items.length + lists.length;
+    byId("add-list").href = plcUrl + "#new=" + (group || "unfiled");
+    byId("save-template").hidden = !folder;
     byId("edit-project").hidden = byId("delete-project").hidden = !folder;
-    byId("export-backup").hidden = !items.length && !(folder || group === null && store.projects.length);
-    byId("export-backup").title = group === null ? "Export all projects and calculations" : "Export this group";
-    document.querySelector(".calculation-filters").hidden = byId("open-help").hidden = !items.length;
-    byId("project-empty").hidden = Boolean(items.length);
-    byId("empty-heading").textContent = folder ? "This project is empty" : "No saved calculations yet";
+    byId("export-backup").hidden = group === null || (!total && !folder);
+    byId("export-backup").title = "Export this group including all I/O lists and calculations";
+    document.querySelector(".calculation-filters").hidden = !total;
+    byId("compare-saves").hidden = !items.length;
+    byId("open-help").hidden = !items.length;
+    byId("project-empty").hidden = Boolean(total);
+    byId("empty-heading").textContent = folder ? "This project is empty" : "No saved items yet";
+    updateBackupSummary();
     filterList();
 }
 
@@ -88,10 +100,29 @@ function filterList() {
         return fields.some(text => text.toLowerCase().includes(term));
     });
     for (const item of visibleItems) list.append(savedRow(item));
-    byId("group-report").hidden = !visibleItems.length;
-    byId("group-report").textContent = "PDF report (" + visibleItems.length + ")";
-    byId("no-saves").hidden = !term || Boolean(list.children.length);
+    visibleLists = lists.filter(entry => [entry.name, groupName(entry.projectId), "PLC I/O"].some(s => s.toLowerCase().includes(term))
+        || entry.points.some(point => [point.tag_name, point.address, point.description].some(s => s.toLowerCase().includes(term))));
+    byId("io-lists").replaceChildren(...visibleLists.map(listRow));
+    const total = visibleItems.length + visibleLists.length;
+    byId("group-report").hidden = !total;
+    byId("group-report").textContent = "PDF report (" + total + ")";
+    byId("no-saves").hidden = !term || !!total;
     updateSelection();
+}
+
+function listRow(entry) {
+    const row = byId("io-row").content.firstElementChild.cloneNode(true);
+    row.querySelector("strong").textContent = entry.name;
+    const count = entry.points.length;
+    row.querySelector("small").textContent = ["PLC I/O", count + (count === 1 ? " point" : " points"), groupName(entry.projectId)].join(" · ");
+    const link = row.querySelector("a");
+    link.href = plcUrl + "#list=" + entry.id;
+    link.setAttribute("aria-label", "Open " + entry.name);
+    row.querySelector("button").addEventListener("click", () => editList(store, entry, saved => {
+        openGroup(saved.projectId);
+        notify("List updated");
+    }));
+    return row;
 }
 
 function updateSelection() {
@@ -112,8 +143,12 @@ function updateSelection() {
 function reopen(item) {
     const link = catalog.get(item.tool);
     const target = link.href + "#saved=" + item.id + "." + item.updated;
-    if (link.hasAttribute("data-local")) {
+    if (link.hasAttribute("data-local") || (!navigator.onLine && item.tool === "electrical.analog_scaling")) {
         location.assign(target);
+        return;
+    }
+    if (!navigator.onLine) {
+        notify("Recalculating this item needs a connection. Expand the saved row to view its results.");
         return;
     }
     const form = document.createElement("form");
@@ -136,7 +171,8 @@ function reportItem(item) {
 }
 
 byId("group-report").addEventListener("click", () => {
-    previewReport(byId("group-name").textContent, visibleItems.map(reportItem), folder?.notes);
+    previewReport(byId("group-name").textContent, visibleItems.map(reportItem), folder?.notes,
+        visibleLists.map(item => ({...item, group: groupName(item.projectId)})));
 });
 
 function savedRow(item) {
@@ -242,20 +278,103 @@ byId("edit-project").addEventListener("click", () => editProject(store, folder, 
 byId("delete-project").addEventListener("click", () => {
     const target = folder;
     confirmDelete("Delete project?", "Remove “" + target.name +
-        "” and its notes? Its calculations will move to Unfiled.", () => {
+        "” and its notes? Its calculations and I/O lists will move to Unfiled.", () => {
         store.deleteProject(target.id);
         openGroup("");
-        notify("Project removed. Calculations kept in Unfiled.");
+        notify("Project removed. Its items are in Unfiled.");
     });
 });
 
-byId("export-backup").addEventListener("click", () => {
-    const file = new Blob([store.backup(group)], {type: "application/json"});
+function templatePicker() {
+    const dialog = byId("workspace-dialog");
+    dialog.replaceChildren(byId("templates-dialog").content.cloneNode(true));
+    dialog.querySelector("button").addEventListener("click", () => dialog.close());
+    const container = byId("template-list");
+    function addOption(source, info, custom) {
+        const item = element("article", "");
+        item.append(element("strong", info.name), element("p", info.notes || "Copy this project's calculations and I/O lists."));
+        const use = element("button", "Use template");
+        use.type = "button";
+        use.setAttribute("aria-label", "Use template " + info.name);
+        use.addEventListener("click", () => {
+            dialog.close();
+            copyProject(store, source, info, false, openGroup);
+        });
+        item.append(use);
+        if (custom) {
+            const remove = element("button", "Delete");
+            remove.type = "button";
+            remove.className = "danger";
+            remove.addEventListener("click", () => {
+                dialog.close();
+                confirmDelete("Delete template?", "Remove “" + info.name + "”? Existing projects will stay unchanged.", () => {
+                    store.deleteTemplate(info.id);
+                    showGroup();
+                    notify("Template deleted");
+                });
+            });
+            item.append(remove);
+        }
+        container.append(item);
+    }
+    if (store.templates.length) {
+        container.append(element("h3", "My templates"));
+        for (const template of store.templates) addOption(template.id, template, true);
+    }
+    container.append(element("h3", "Examples"));
+    for (const source of builtins()) addOption(source, source.projects[0], false);
+    dialog.showModal();
+}
+
+byId("templates").addEventListener("click", templatePicker);
+byId("save-template").addEventListener("click", () => {
+    copyProject(store, folder.id, folder, true, () => {
+        showGroup();
+        notify("Template saved. Open Templates to reuse it.");
+    });
+});
+
+const lastExport = STORAGE_KEY + ".lastExport";
+function updateBackupSummary() {
+    const count = store.projects.length;
+    const templates = store.templates.length;
+    const total = store.calculations.length + store.lists.length;
+    byId("workspace-stats").textContent = [count + (count === 1 ? " project" : " projects"),
+        total + (total === 1 ? " item" : " items"), templates + (templates === 1 ? " template" : " templates")].join(" · ");
+    byId("full-backup").disabled = !(count || templates || total);
+    const note = byId("legacy-notice");
+    note.textContent = store.legacyWarning || (store.migrating ?
+        "Earlier PLC lists are in Unfiled. Your next save combines them with your projects." : "");
+    note.hidden = !note.textContent;
+    byId("original-plc").hidden = !store.legacyWarning && !store.migrating;
+    try {
+        const time = Number(localStorage.getItem(lastExport));
+        byId("backup-date").textContent = time ? "Last export requested " + new Date(time).toLocaleString() : "No full export recorded.";
+    } catch { /* Export history is optional. */ }
+}
+
+function download(data, name) {
+    const file = new Blob([data], {type: "application/json"});
     const link = document.createElement("a");
     link.href = URL.createObjectURL(file);
-    link.download = group === null ? "all-projects.wolfworks.json" : "project.wolfworks.json";
+    link.download = name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+byId("original-plc").addEventListener("click", () => {
+    const raw = localStorage.getItem(PLC_KEY);
+    if (raw !== null) download(raw, "previous-plc-lists.json");
+});
+byId("export-backup").addEventListener("click", () => {
+    const name = (folder?.name || "unfiled").replace(/[^a-zA-Z0-9_-]+/g, "-");
+    download(store.backup(group), name + ".wolfworks.json");
+});
+byId("full-backup").addEventListener("click", () => {
+    const stamp = new Date().toISOString().slice(0, 19).replaceAll(":", "-");
+    download(store.backup(), "wolfworks-" + stamp + "Z.wolfworks.json");
+    try { localStorage.setItem(lastExport, String(Date.now())); } catch { /* Optional. */ }
+    updateBackupSummary();
+    notify("Workspace export requested. Check your downloads.");
 });
 const picker = byId("backup-file");
 byId("import-backup").addEventListener("click", () => picker.click());
@@ -266,9 +385,16 @@ picker.addEventListener("change", async () => {
     try {
         if (file.size > MAX_BYTES) throw new Error("Choose a backup up to 4 MiB.");
         const json = new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer());
-        openGroup(store.importBackup(json));
-        error("");
-        notify("Backup imported as a copy");
+        const plan = inspectBackup(json);
+        const scope = plan.names.slice(0, 4).join(", ") + (plan.names.length > 4 ? " …" : "");
+        const summary = "Projects " + plan.projects + " · Templates " + plan.templates +
+            " · Calculations " + plan.calculations + " · I/O lists " + plan.lists + " · Points " + plan.points;
+        confirmImport(summary + (scope ? " — " + scope : "") +
+            ". Items are copied with fresh IDs. Matching names get a number. Existing items stay unchanged.", () => {
+            openGroup(store.importBackup(json));
+            error("");
+            notify("Backup imported as a copy");
+        });
     } catch (exception) {
         error(exception.message + " Existing projects are unchanged.");
     }
@@ -278,13 +404,13 @@ function load() {
     try {
         store = openWorkspace(localStorage);
         byId("project-workspace").hidden = false;
-        byId("import-backup").disabled = byId("new-project").disabled = false;
+        byId("templates").disabled = byId("import-backup").disabled = byId("new-project").disabled = false;
         error("");
         showGroup();
     } catch {
         store = null;
         byId("project-workspace").hidden = true;
-        byId("import-backup").disabled = byId("new-project").disabled = true;
+        byId("templates").disabled = byId("import-backup").disabled = byId("new-project").disabled = true;
         error("Could not read your projects. Check browser storage and reload. Existing data is unchanged.");
     }
 }
@@ -293,7 +419,7 @@ window.addEventListener("hashchange", showGroup);
 folderPicker.addEventListener("change", () => { location.hash = folderPicker.value; });
 window.addEventListener("pageshow", event => { if (event.persisted) load(); });
 window.addEventListener("storage", event => {
-    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    if (event.key !== STORAGE_KEY && event.key !== PLC_KEY && event.key !== null) return;
     if (byId("workspace-dialog").open) {
         byId("workspace-dialog").addEventListener("close", load, {once: true});
     } else load();

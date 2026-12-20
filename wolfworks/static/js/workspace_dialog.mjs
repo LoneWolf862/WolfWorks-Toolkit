@@ -12,7 +12,7 @@ export function notify(message) {
 
 // No saved text goes into markup. Attach controls only while editing so they
 // never participate in the calculator's own form or keyboard shortcuts.
-function edit({title, description, submit, entry, projects, allowCopy, accept}) {
+function edit({title, description, submit, entry, projects, allowCopy, accept, danger = false, list = false}) {
     const form = document.createElement("form");
     form.method = "dialog";
     form.append(byId("workspace-editor").content.cloneNode(true));
@@ -34,10 +34,13 @@ function edit({title, description, submit, entry, projects, allowCopy, accept}) 
         field.value = entry.name;
         notes.value = entry.notes;
         byId("entry-location").hidden = !projects;
-        if (!projects) byId("entry-label").textContent = "Project name";
-    } else {
-        button.classList.add("danger");
+        if (!projects) byId("entry-label").textContent = "Name";
+        if (list) {
+            byId("entry-label").textContent = "I/O list name";
+            notes.hidden = form.querySelector("label[for=entry-notes]").hidden = true;
+        }
     }
+    button.classList.toggle("danger", danger);
     if (projects) {
         project.append(new Option("Unfiled", ""));
         for (const item of projects) project.append(new Option(item.name, item.id));
@@ -72,7 +75,7 @@ function edit({title, description, submit, entry, projects, allowCopy, accept}) 
 export function editProject(store, project, onSaved) {
     edit({
         title: project ? "Edit project" : "New project",
-        description: "Group related calculations across tools in this browser.",
+        description: "Group related calculations and PLC I/O lists in this browser.",
         submit: project ? "Save changes" : "Create project",
         entry: project || {name: "", notes: ""},
         accept: ({name, notes}) => onSaved(store.saveProject({id: project?.id, name, notes})),
@@ -80,7 +83,29 @@ export function editProject(store, project, onSaved) {
 }
 
 export function confirmDelete(title, description, accept) {
-    edit({title, description, submit: "Delete", accept});
+    edit({title, description, submit: "Delete", danger: true, accept});
+}
+
+export function confirmImport(description, accept) {
+    edit({title: "Review backup", description, submit: "Import a copy", accept});
+}
+
+export function editList(store, item, onSaved) {
+    edit({title: "Edit I/O list", description: "Rename or move this list with all its points.",
+        submit: "Save changes", projects: store.projects, list: true, entry: {...item, notes: ""},
+        accept: ({name, projectId}, newProject) => onSaved(store.saveList({...item, name, projectId}, newProject))});
+}
+
+export function copyProject(store, source, info, template, onSaved) {
+    const proposed = info.name + (template ? " template" : "");
+    const name = uniqueName(proposed.slice(0, 80), [...store.projects, ...store.templates]);
+    edit({
+        title: template ? "Save as template" : "Create from template",
+        description: template ? "Keep an independent copy of the notes, calculations and I/O lists on this device."
+            : "You can change the new project without affecting the template.",
+        entry: {name, notes: info.notes}, submit: template ? "Save template" : "Create project",
+        accept: fields => onSaved(store.copyProject(source, fields.name, fields.notes, template)),
+    });
 }
 
 export function editCalculation(store, item, onSaved, inTool = false) {

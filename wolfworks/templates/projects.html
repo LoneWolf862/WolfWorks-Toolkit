@@ -10,6 +10,7 @@
     <div class="project-commands needs-js">
         <input type="file" id="backup-file" accept=".json,application/json" hidden>
         <button id="import-backup" type="button">{{ icon('upload',17) }} Import JSON</button>
+        <button id="templates" type="button">{{ icon('projects',17) }} Templates</button>
         <button id="new-project" type="button" class="primary">{{ icon('plus',18) }} New project</button>
     </div>
 </div>
@@ -17,10 +18,17 @@
 <p class="error" role="alert" id="projects-error" hidden></p>
 
 <div id="project-workspace" hidden>
-    <aside class="folders" aria-label="Calculation groups">
+    <aside class="folders" aria-label="Project groups">
         <nav id="project-folders" aria-label="Projects"></nav>
-        <select id="folder-picker" aria-label="View calculations in"></select>
-        <a class="plc-shortcut" href="{{ url_for('plc.index') }}">{{ icon('plc',17) }} PLC I/O projects {{ icon('arrow',15) }}</a>
+        <select id="folder-picker" aria-label="View project"></select>
+        <section class="backup-summary">
+            <h3>Workspace backup</h3>
+            <p id="workspace-stats"></p>
+            <button id="full-backup" type="button">{{ icon('download',16) }} Back up everything</button>
+            <small id="backup-date"></small>
+            <small id="legacy-notice" hidden></small>
+            <button id="original-plc" type="button" hidden>Download old PLC data</button>
+        </section>
     </aside>
     <section class="saved-panel" aria-labelledby="group-name">
         <div class="group-header">
@@ -33,20 +41,25 @@
             </div>
         </div>
         <p id="project-notes" hidden></p>
-        <a id="add-calculation" href="{{ url_for('core.home') }}" hidden>{{ icon('plus',15) }} Add a calculation</a>
+        <div class="project-tools">
+            <a id="add-calculation" href="{{ url_for('core.home') }}">{{ icon('plus',15) }} Add calculation</a>
+            <a id="add-list" href="{{ url_for('plc.index') }}">{{ icon('plc',16) }} Add I/O list</a>
+            <button type="button" id="save-template" hidden>Save as template</button>
+        </div>
         <div class="calculation-filters" hidden>
             <label class="find-save">
                 {{ icon('search',17) }}
-                <input type="search" id="find-calculation" aria-label="Find saved calculations" placeholder="Find a calculation" autocomplete="off">
+                <input type="search" id="find-calculation" aria-label="Search project items" placeholder="Find a calculation, I/O list or tag" autocomplete="off">
             </label>
             <button id="compare-saves" type="button" disabled>{{ icon('compare',17) }} Compare <span id="selected-count"></span></button>
         </div>
         <p id="selection-help" role="status" hidden></p>
+        <div id="io-lists"></div>
         <div id="saved-list"></div>
         <div id="project-empty" hidden>
             <div class="folder-art">{{ icon('projects',42) }}</div>
             <h3 id="empty-heading">No saved calculations yet</h3>
-            <p>Open a calculator, get a result and choose <strong>Save calculation</strong>.</p>
+            <p>Save a calculation, add an I/O list or start with a template.</p>
             <div class="project-start">
                 {% for endpoint, label, family in [('electrical.ohms_law', "Ohm’s Law", 'electrical'),
                     ('servertools.index', 'Rack power', 'servertools'), ('networking.index', 'IPv4 & CIDR', 'networking')] %}
@@ -56,10 +69,28 @@
             <a href="{{ url_for('core.home') }}">Browse all tools {{ icon('arrow',15) }}</a>
         </div>
         <p id="no-saves" role="status" hidden>No matches. Try another name or tool.</p>
-        <p class="storage-hint" id="open-help">Open recalculates saved inputs. The decoder and unit converter run locally. Other calculators send inputs to the server. Project names and notes stay here.</p>
+        <p class="storage-hint" id="open-help">Open recalculates saved inputs. The decoder, unit converter and offline scaling preview run locally. Other calculations send inputs to the server. Project names and notes stay here.</p>
     </section>
 </div>
-<p class="backup-hint">Export a JSON backup before clearing site data or moving to another browser. Import adds a copy.</p>
+<p class="backup-hint">Back up before clearing site data or switching browsers. Import a workspace, earlier calculation backup or PLC JSON as a copy. <a href="{{ url_for('core.offline') }}">Set up offline access</a></p>
+
+<template id="templates-dialog">
+    <header><h2 id="workspace-title">Project templates</h2>
+        <button type="button" class="icon-btn" aria-label="Close">{{ icon('close',18) }}</button>
+    </header>
+    <p>Start with an editable example or reuse one of your saved projects.</p>
+    <div id="template-list"></div>
+</template>
+<template id="io-row">
+    <article class="io-row">
+        {{ icon('plc',19) }}
+        <div class="saved-text"><strong></strong><small></small></div>
+        <div class="project-commands">
+            <button type="button" data-edit>Edit or move</button>
+            <a href="{{ url_for('plc.index') }}">Open {{ icon('arrow',15) }}</a>
+        </div>
+    </article>
+</template>
 
 <template id="folder-template">
     <a href="{{ url_for('core.projects') }}">{{ icon('projects',17) }}<span></span><small></small></a>

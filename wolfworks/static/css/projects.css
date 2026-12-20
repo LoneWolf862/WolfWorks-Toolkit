@@ -12,7 +12,7 @@
 .projects-heading p { margin-top: .38rem; }
 .calculation-title { margin-bottom: .5rem; }
 #save-calculation, .projects-heading button, .saved-panel button:not(.show-save),
-.project-start a, #project-empty > a, .plc-shortcut {
+.project-start a, #project-empty > a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -86,8 +86,28 @@
 }
 #project-folders { padding: .52rem; }
 #folder-picker { display: none; }
-#add-calculation { display: inline-flex; align-items: center; gap: .28rem; text-decoration: none; font-size: .87rem; margin-top: .8rem; }
-#add-calculation:hover { text-decoration: underline; }
+.project-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1.2rem; margin-top: .85rem; }
+.project-tools a, .io-row a, #save-template { display: inline-flex; align-items: center; gap: .32rem; text-decoration: none; font-size: .88rem; font-weight: 550; }
+#save-template { border: 0; background: transparent; color: var(--secondary); padding: .2rem 0; min-height: 2rem; }
+.project-tools a:hover, .io-row a:hover, #save-template:hover { text-decoration: underline; }
+.io-row { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+.io-row > svg { color: var(--accent); }
+.io-row .saved-text { flex: 1 1 12rem; }
+.io-row small, .backup-summary small { display: block; margin: .25rem 0; line-height: 1.45; color: var(--muted); }
+.io-row a { padding: .4rem; }
+.backup-summary { margin: 1.2rem 0 0; padding: 0 .35rem; }
+.backup-summary h3, #template-list h3 { font-size: .95rem; margin: 0 0 .3rem; }
+.backup-summary p { font-size: .84rem; margin: .2rem 0 .65rem; }
+.backup-summary button { font-size: .86rem; padding-inline: .7rem; display: inline-flex; align-items: center; gap: .4rem; }
+.backup-summary small { font-size: .78rem; margin: .55rem 0; }
+#template-list article { border-top: 1px solid var(--line); padding: .9rem 0; overflow-wrap: anywhere; }
+#template-list h3 { margin-top: 1rem; color: var(--accent); }
+#template-list article button + button { margin-left: .5rem; }
+@container (max-width: 735px) {
+    .backup-summary { flex: 1 1 100%; margin: 0; padding: 0; }
+    .backup-summary h3, .backup-summary p { display: none; }
+    .backup-summary small { display: inline-block; margin: .45rem; }
+}
 #project-folders a {
     display: flex;
     align-items: center;
@@ -114,9 +134,6 @@
     padding-top: 1.08rem;
 }
 #project-folders p { margin: .6rem .66rem .7rem; font-size: .85rem; }
-.plc-shortcut { color: var(--muted); font-size: .86rem; margin: 1rem .75rem; text-decoration: none; }
-.plc-shortcut svg:first-child { color: var(--accent); }
-.plc-shortcut:hover { color: var(--ink); }
 .saved-panel { --pad: clamp(1rem, 1.9cqw, 1.55rem); padding: var(--pad); }
 .group-header h2 { overflow-wrap: anywhere; }
 .saved-panel button:not(.icon-btn, .show-save) { font-size: .85rem; min-height: 37px; padding: .48rem .78rem; }
@@ -220,7 +237,6 @@
     #project-folders { display: none; }
     #folder-picker { display: block; flex: 1 1 14rem; background: var(--panel); }
     .folders { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; }
-    .plc-shortcut { margin: 0; }
     .projects-heading { margin-bottom: 1.2rem; }
 }
 @container (max-width: 500px) {
@@ -238,6 +254,16 @@
 @media (max-width: 560px) {
     #workspace-dialog th, #workspace-dialog td { padding: .5rem .36rem; font-size: .8rem; }
     #workspace-dialog footer button { font-size: .84rem; padding-inline: .54rem; }
+}
+@container (max-width: 390px) {
+    .projects-heading .project-commands { width: 100%; }
+    .projects-heading button { flex: auto; padding-inline: .38rem; font-size: .82rem; }
+    .projects-heading button svg { display: none; }
+    .group-header { position: relative; }
+    .group-header h2 { width: 100%; padding-right: 2.5rem; }
+    .group-header #delete-project { position: absolute; top: -.45rem; right: 0; }
+    .saved-panel .group-header button:not(.icon-btn) { padding-inline: .4rem; font-size: .8rem; }
+    .group-header button:not(.icon-btn) svg { display: none; }
 }
 @media print {
     .save-control, .folders, .project-commands, .calculation-filters, .compare-choice, .open-save, .backup-hint, .storage-hint { display: none !important; }

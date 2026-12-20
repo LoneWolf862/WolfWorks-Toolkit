@@ -1,12 +1,16 @@
 import {
-    STORAGE_KEY, MAX_FILE_BYTES, openProjects, newProject, savePoint, importProject, scalingFields,
+    STORAGE_KEY, MAX_FILE_BYTES, newProject, savePoint, importProject, scalingFields, validateProject,
 } from "./plc_projects.mjs";
+import {openWorkspace, STORAGE_KEY as WORKSPACE, uniqueName} from "./calculations.mjs";
 import {csvTemplate, exportCsv, importCsv} from "./plc_csv.mjs";
 import {decodeFile} from "./file_data.mjs";
 
 const byId = id => document.getElementById(id);
 const form = byId("point-form");
 const selector = byId("project");
+const folder = byId("list-folder");
+const projectsUrl = byId("view-project").href;
+let lists;
 const importInput = byId("project-file");
 const activeKey = STORAGE_KEY + ".selected";
 let store;
@@ -20,24 +24,39 @@ function warn(message) {
 }
 
 try {
-    store = openProjects(window.localStorage);
+    store = openWorkspace(window.localStorage);
+    if (store.legacyWarning) warn(store.legacyWarning);
 } catch {
     // Never replace unreadable data. Let the user work and export a backup.
     const memory = new Map();
-    store = openProjects({
+    store = openWorkspace({
         getItem: key => memory.get(key) ?? null,
         setItem: (key, value) => memory.set(key, value),
     });
     warn("Local projects could not be opened. Changes are temporary. Export before leaving this page.");
 }
 
+const query = new URLSearchParams(location.hash.slice(1));
+let last = query.get("list");
+let group = query.get("new");
 try {
-    const last = sessionStorage.getItem(activeKey);
-    selected = Math.max(0, store.projects.findIndex(p => p.name === last));
+    last ??= sessionStorage.getItem(activeKey);
+    group ??= sessionStorage.getItem(WORKSPACE + ".selected");
 } catch { /* Session storage is optional. */ }
+if (!store.projects.some(p => p.id === group)) group = "";
+lists = store.lists;
+selected = lists.findIndex(p => p.id === last || p.name === last);
+if (selected < 0) selected = Math.max(0, lists.findIndex(p => p.projectId === group));
+if (!lists.length || query.has("new")) {
+    selected = lists.length;
+    const siblings = lists.filter(p => p.projectId === group);
+    lists.push({...newProject(uniqueName("Untitled list", siblings)), projectId: group});
+}
+if (query.has("list") && !lists.some(p => p.id === query.get("list"))) warn("That list has moved or was deleted. Check your current selection.");
+if (query.has("new") || query.has("list")) history.replaceState(null, "", location.pathname);
 
 function current() {
-    return store.projects[selected];
+    return lists[selected];
 }
 
 function notify(message, error = false) {
@@ -54,8 +73,9 @@ byId("dialog-form").addEventListener("submit", event => {
     dialog.close("accept");
 });
 
-function ask(title, message, actionLabel, name = null) {
+function ask(title, message, actionLabel, name = null, label = "I/O list name") {
     const naming = name !== null;
+    document.querySelector("label[for=project-name]").textContent = label;
     byId("dialog-title").textContent = title;
     byId("dialog-message").textContent = message;
     byId("dialog-accept").textContent = actionLabel;
@@ -107,15 +127,21 @@ function setEditor(index = null) {
 
 function render() {
     const project = current();
-    selector.replaceChildren(...store.projects.map((p, i) => new Option(p.name, String(i))));
+    const folders = new Map([["", "Unfiled"], ...store.projects.map(p => [p.id, p.name])]);
+    selector.replaceChildren(...lists.map((p, i) => new Option(p.name + " · " + folders.get(p.projectId), String(i))));
     selector.value = String(selected);
+    folder.replaceChildren(...Array.from(folders, ([value, name]) => new Option(name, value)), new Option("+ New project", "new"));
+    folder.value = project.projectId;
+    byId("view-project").href = projectsUrl + "#" + (project.projectId || "unfiled");
+    byId("delete-project").disabled = !project.id;
     try {
-        sessionStorage.setItem(activeKey, project.name);
+        sessionStorage.setItem(activeKey, project.id || project.name);
+        sessionStorage.setItem(WORKSPACE + ".selected", project.projectId);
     } catch { /* The project is still editable without tab preferences. */ }
     const count = project.points.length;
     byId("point-count").textContent = count
         ? count + (count === 1 ? " point" : " points") + " in " + project.name
-        : "No points yet. Add the first tag or import a project.";
+        : project.id ? "No points yet. Add the first tag." : "Draft list. Add a point or rename the list to save it.";
     byId("points-table").hidden = count === 0;
     byId("export-csv").disabled = count === 0;
     const body = byId("points");
@@ -134,7 +160,9 @@ function render() {
         if (point.io_type === "AI" || point.io_type === "AO") {
             const link = document.createElement("a");
             // A fragment stays in the browser. Keep the editor and its drafts open.
-            link.href = byId("points-table").dataset.scalingUrl + "#" + new URLSearchParams(scalingFields(point));
+            const params = new URLSearchParams(scalingFields(point));
+            if (project.projectId) params.set("folder", project.projectId);
+            link.href = byId("points-table").dataset.scalingUrl + "#" + params;
             link.target = "_blank";
             link.rel = "noopener noreferrer";
             link.textContent = "Scale";
@@ -155,18 +183,32 @@ function render() {
     setEditor();
 }
 
-function commit(projects, next, message) {
-    store.save(projects);
-    selected = next;
+function commit(project, message, newFolder = null) {
+    const saved = store.saveList(project, newFolder);
+    lists = store.lists;
+    selected = lists.findIndex(p => p.id === saved.id);
     render();
     notify(message);
 }
 
 function replaceProject(project, message) {
-    const projects = store.projects.slice();
-    projects[selected] = project;
-    commit(projects, selected, message);
+    commit({...current(), ...project}, message);
 }
+
+folder.addEventListener("change", async () => {
+    const target = folder.value;
+    folder.value = current().projectId;
+    try {
+        if (!await allowDiscard()) return;
+        const name = target === "new" ? await ask("New project", "Keep this list with related calculations.", "Create project", "", "Project name") : null;
+        if (target === "new" && !name) return;
+        if (!current().id && !name) {
+            current().projectId = target;
+            current().name = uniqueName("Untitled list", store.lists.filter(l => l.projectId === target));
+            render();
+        } else commit({...current(), projectId: target}, "Project updated.", name);
+    } catch (error) { notify(error.message, true); }
+});
 
 function action(id, handler) {
     byId(id).addEventListener("click", async event => {
@@ -221,21 +263,26 @@ selector.addEventListener("change", async () => {
 
 action("new-project", async () => {
     if (!await allowDiscard()) return;
-    const name = await ask("New project", "Create a separate I/O list in this browser.", "Create project", "");
+    const name = await ask("New I/O list", "Create another list in the selected project.", "Create list", "");
     if (name === null) return;
-    commit([...store.projects, newProject(name)], store.projects.length, "Project created.");
+    commit({...newProject(name), projectId: current().projectId}, "List created.");
 });
 action("rename-project", async () => {
     if (!await allowDiscard()) return;
-    const name = await ask("Rename project", "All saved points will stay in this project.", "Rename", current().name);
-    if (name !== null) replaceProject({...current(), name}, "Project renamed.");
+    const name = await ask("Rename list", "All points will stay in this list.", "Rename", current().name);
+    if (name !== null) replaceProject({...current(), name}, "List renamed.");
 });
 action("delete-project", async () => {
     if (!await allowDiscard()) return;
-    if (!await ask("Delete project?", "Remove “" + current().name +
-        "” and all its points from this browser? This cannot be undone.", "Delete project")) return;
-    const rest = store.projects.filter((_, i) => i !== selected);
-    commit(rest.length ? rest : [newProject()], 0, "Project deleted.");
+    if (!await ask("Delete list?", "Remove “" + current().name +
+        "” and its points? Other items in the project will be kept.", "Delete list")) return;
+    const {id, projectId} = current();
+    store.deleteList(id);
+    lists = store.lists;
+    selected = Math.max(0, lists.findIndex(p => p.projectId === projectId));
+    if (!lists.length) lists.push({...newProject("Untitled list"), projectId});
+    render();
+    notify("List deleted.");
 });
 
 function download(blob, name) {
@@ -249,8 +296,8 @@ function download(blob, name) {
 function exportPoints(csv) {
     const name = current().name.replace(/[^\w-]+/g, "_") || "project";
     if (csv) download(new Blob([exportCsv(current())], {type: "text/csv;charset=utf-8"}), name + ".csv");
-    else download(new Blob([JSON.stringify(current())], {type: "application/json"}), name + ".plc.json");
-    notify(dirty ? "Export includes saved points only. Finish the open edit to include it." : "Project export prepared.");
+    else download(new Blob([JSON.stringify(validateProject(current()))], {type: "application/json"}), name + ".plc.json");
+    notify(dirty ? "Export includes saved points only. Finish the open edit to include it." : "I/O list export prepared.");
 }
 action("export-project", () => exportPoints(false));
 action("export-csv", () => exportPoints(true));
@@ -264,13 +311,13 @@ csvInput.addEventListener("change", async () => {
     if (!file) return;
     try {
         if (file.size > MAX_FILE_BYTES) throw new Error("Choose a CSV file up to 2 MiB.");
-        const project = importCsv(decodeFile(await file.arrayBuffer()), file.name, store.projects);
+        const project = importCsv(decodeFile(await file.arrayBuffer()), file.name, store.lists.filter(p => p.projectId === current().projectId));
         if (!await allowDiscard()) return;
         const counts = ["DI", "DO", "AI", "AO"].map(type =>
             project.points.filter(p => p.io_type === type).length + " " + type).join(" · ");
-        const name = await ask("Import I/O list", counts + ". Existing projects will stay unchanged.", "Import", project.name);
+        const name = await ask("Import I/O list", counts + ". Existing lists will stay unchanged.", "Import", project.name);
         if (name === null) return;
-        commit([...store.projects, {...project, name}], store.projects.length, "Imported as " + name + ".");
+        commit({...project, name, projectId: current().projectId}, "Imported as " + name + ".");
     } catch (error) {
         notify(error.message, true);
     }
@@ -283,19 +330,33 @@ importInput.addEventListener("change", async () => {
     importInput.value = "";
     try {
         if (file.size > MAX_FILE_BYTES) throw new Error("Select a JSON project smaller than 2 MB.");
-        const project = importProject(await file.text(), store.projects);
+        const project = importProject(await file.text(), store.lists.filter(p => p.projectId === current().projectId));
         if (!await allowDiscard()) return;
-        commit([...store.projects, project], store.projects.length, "Imported as " + project.name + ".");
+        commit({...project, projectId: current().projectId}, "Imported as " + project.name + ".");
     } catch (error) {
         notify(error.message, true);
     }
 });
 
 window.addEventListener("storage", event => {
-    if (event.key === STORAGE_KEY || event.key === null) {
+    if (event.key === STORAGE_KEY || event.key === WORKSPACE || event.key === null) {
+        if (!dirty && !dialog.open && current().id) {
+            try {
+                const fresh = openWorkspace(localStorage);
+                const index = fresh.lists.findIndex(list => list.id === current().id);
+                if (index >= 0) {
+                    store = fresh;
+                    lists = store.lists;
+                    selected = index;
+                    render();
+                    return;
+                }
+            } catch { /* Keep the last usable copy until reload. */ }
+        }
         warn("Projects changed in another tab. Reload this page before editing.");
     }
 });
 byId("editor-fields").disabled = false;
 selector.disabled = false;
+folder.disabled = false;
 render();

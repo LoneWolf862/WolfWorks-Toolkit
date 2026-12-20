@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Offline access | WolfWorks Engineering Toolkit{% endblock %}
+
+{% block content %}
+<div class="offline-access">
+    <h1>Offline access</h1>
+    <p id="offline-intro">Download the tools below before heading out. This browser will keep a copy of the app and refresh it when you reconnect.</p>
+    <section class="calculator-panel" aria-labelledby="download-title">
+        <h2 id="download-title">On this device</h2>
+        <noscript>Enable JavaScript to download tools.</noscript>
+        <p class="needs-js" id="offline-status" role="status">Checking offline access…</p>
+        <div class="offline-actions">
+            <button type="button" class="primary" id="enable-offline" hidden>Enable offline access</button>
+            <button type="button" id="install-app" hidden>Install app</button>
+            <button type="button" id="disable-offline" hidden>Remove downloads</button>
+        </div>
+        <p>For a shortcut, choose Install app or Add to Home Screen in your browser if available.</p>
+        <p>Removing downloads keeps your projects. Clearing site data removes both. <a href="{{ url_for('core.projects') }}">Back up your projects</a> before switching devices.</p>
+    </section>
+    <h2>Available offline</h2>
+    <ul>
+        <li><a href="{{ url_for('core.projects') }}">Projects</a> · Saved readings, templates, reports and backups</li>
+        <li><a href="{{ url_for('plc.index') }}">PLC I/O</a> · Assignments and CSV import or export</li>
+        <li><a href="{{ url_for('plc.register_decoder') }}">Register decoder</a></li>
+        <li><a href="{{ url_for('electrical.unit_converter') }}">Engineering unit converter</a></li>
+        <li><a href="{{ url_for('electrical.analog_scaling') }}">Analog scaling</a> · Live preview and calibration table</li>
+        <li><a href="{{ url_for('file_formats.json_tools') }}">JSON formatter</a>, <a href="{{ url_for('file_formats.csv_tools') }}">CSV inspector</a> and <a href="{{ url_for('file_formats.reference') }}">file format reference</a></li>
+    </ul>
+    <p>Reconnect to run server calculations, compare file formats or submit Scale Value. You can still read saved results in Projects.</p>
+</div>
+{% endblock %}

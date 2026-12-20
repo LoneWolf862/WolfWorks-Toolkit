@@ -86,6 +86,12 @@ if (ref) {
         if (record && byId("local-form")) {
             form().dispatchEvent(new CustomEvent("restore-inputs", {detail: Object.fromEntries(record.inputs)}));
         }
+        // Only the blank GET page has range-source. A POST has its own rendered
+        // values, including any edits made since the original save.
+        if (record && tool === "electrical.analog_scaling" && byId("range-source")) {
+            for (const [name, value] of record.inputs) form().elements.namedItem(name).value = value;
+            byId("signal_unit").dispatchEvent(new Event("input", {bubbles: true}));
+        }
         if (!record) notify("That save has changed or was removed. You can save a new calculation.");
     } catch {
         notify("Could not open saved calculations in this browser.");

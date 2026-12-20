@@ -109,8 +109,43 @@ function working(output, part) {
     }
 }
 
-export function previewReport(title, entries, notes = "") {
-    if (!entries.length || document.getElementById("report-view")) return;
+export function calibrationRows(point) {
+    const value = (key, t) => {
+        const start = point[key + "_min"], end = point[key + "_max"];
+        const measured = start * (1 - t) + end * t;
+        return Number(measured.toPrecision(10)) + " " + point[key + "_unit"];
+    };
+    return [0, .25, .5, .75, 1].map(t => [t * 100 + "%", value("signal", t), value("engineering", t), ""]);
+}
+
+function listReport(list) {
+    const part = node("section", null, "report-entry");
+    part.append(node("h2", list.name), node("p", "PLC I/O · " + list.group, "report-meta"));
+    function table(title, headings, data) {
+        const result = node("table", null, "report-data");
+        result.append(node("caption", title));
+        const heading = result.createTHead().insertRow();
+        for (const label of headings) heading.append(node("th", label));
+        const body = result.createTBody();
+        for (const fields of data) {
+            const row = body.insertRow();
+            for (const text of fields) row.append(node("td", text));
+        }
+        part.append(result);
+    }
+    if (!list.points.length) part.append(node("p", "No points assigned."));
+    else table("I/O assignments", ["Tag", "Type", "Address", "Description"],
+        list.points.map(p => [p.tag_name, p.io_type, p.address, p.description]));
+    for (const p of list.points) {
+        if (p.io_type === "AI" || p.io_type === "AO") {
+            table("Calibration reference · " + p.tag_name, ["Span", "Signal", "Engineering", "Measured"], calibrationRows(p));
+        }
+    }
+    return part;
+}
+
+export function previewReport(title, entries, notes = "", lists = []) {
+    if ((!entries.length && !lists.length) || document.getElementById("report-view")) return;
     const origin = document.activeElement;
     const scroll = window.scrollY;
     const view = node("section");
@@ -145,8 +180,12 @@ export function previewReport(title, entries, notes = "") {
     header.append(logo, node("b", "WolfWorks Engineering Toolkit"), node("time", new Date().toLocaleDateString()));
     const name = node("h1", title);
     const note = node("p", notes, "report-note");
-    const count = entries.length + (entries.length === 1 ? " calculation" : " calculations");
-    paper.append(header, name, node("p", count + (entries[0].updated ? " · Saved readings" : " · Current results")), note);
+    const counts = [];
+    if (entries.length) counts.push(entries.length + (entries.length === 1 ? " calculation" : " calculations"));
+    if (lists.length) counts.push(lists.length + (lists.length === 1 ? " I/O list" : " I/O lists"));
+    counts.push(entries[0]?.output ? "Current results" : "Saved project data");
+    paper.append(header, name, node("p", counts.join(" · ")), note);
+    for (const list of lists) paper.append(listReport(list));
     const privateNotes = [];
     for (const item of entries) {
         const part = node("section", null, "report-entry");

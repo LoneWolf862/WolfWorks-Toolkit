@@ -1,4 +1,5 @@
 import {scalingFields} from "./plc_projects.mjs";
+import {STORAGE_KEY} from "./calculations.mjs";
 
 const byId = id => document.getElementById(id);
 const preset = byId("signal_preset");
@@ -36,6 +37,9 @@ function copyRanges() {
     message.hidden = false;
     try {
         const {io_type, ...ranges} = scalingFields(Object.fromEntries(params));
+        if (/^[a-f0-9]{32}$/.test(params.get("folder"))) {
+            try { sessionStorage.setItem(STORAGE_KEY + ".selected", params.get("folder")); } catch { /* Optional. */ }
+        }
         for (const [name, value] of Object.entries(ranges)) byId(name).value = value;
         form.elements.direction.value = io_type === "AI" ? "signal_to_engineering" : "engineering_to_signal";
         message.textContent = "Copied " + io_type + " ranges. Changes here leave your PLC point unchanged. " +
