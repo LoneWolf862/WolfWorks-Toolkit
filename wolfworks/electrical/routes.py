@@ -4,6 +4,7 @@ from flask import render_template, request
 
 from . import calculations as calc
 from . import electrical_bp
+from .explanations import explain
 from .inputs import parse_integer, parse_number
 
 
@@ -29,13 +30,19 @@ def _calculator(template, compute, **context):
             error = "These values are outside the supported numeric range."
 
     return render_template(
-        f"electrical/{template}.html", result=result, error=error, **context
+        f"electrical/{template}.html", result=result, error=error,
+        steps=explain(template, result, request.form) if result else [], **context
     )
 
 
 @electrical_bp.get("/")
 def index():
     return render_template("electrical/index.html")
+
+
+@electrical_bp.get("/unit-converter/")
+def unit_converter():
+    return render_template("local_calculator.html", decoder=False)
 
 
 @electrical_bp.route("/ohms-law/", methods=["GET", "POST"])

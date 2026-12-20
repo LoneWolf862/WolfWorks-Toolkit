@@ -83,7 +83,7 @@
 .schematic :is(path,circle).signal { stroke: var(--accent); }
 .schematic text { fill: var(--ink); font: 14px var(--mono); }
 .schematic .junction, .schematic text.signal { fill: var(--accent); }
-.schematic figcaption, .formula { color: var(--accent); font: 500 .93rem var(--mono); text-align: center; margin: .65rem auto 1.15rem; }
+.schematic figcaption, p.formula { color: var(--accent); font: 500 .93rem var(--mono); text-align: center; margin: .65rem auto 1.15rem; }
 .formula { margin: 1.3rem 0; text-align: left; }
 @container (max-width: 800px) {
     .calculator-layout { gap: 1rem; }

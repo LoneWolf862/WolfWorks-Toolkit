@@ -1,5 +1,6 @@
 import {openWorkspace, STORAGE_KEY, MAX_BYTES, uniqueName} from "./calculations.mjs";
 import {byId, confirmDelete, editCalculation, editProject, notify} from "./workspace_dialog.mjs";
+import {previewReport, values} from "./reports.mjs";
 
 const catalog = new Map([...byId("calculator-catalog").content.querySelectorAll("a")]
     .map(link => [link.dataset.tool, link]));
@@ -13,6 +14,7 @@ let store;
 let group;
 let folder;
 let items;
+let visibleItems;
 
 function element(tag, text) {
     const node = document.createElement(tag);
@@ -81,10 +83,13 @@ function filterList() {
     const term = search.value.trim().toLowerCase();
     selected.clear();
     list.replaceChildren();
-    for (const item of items) {
+    visibleItems = items.filter(item => {
         const fields = [item.name, item.notes, groupName(item.projectId), catalog.get(item.tool).textContent];
-        if (fields.some(text => text.toLowerCase().includes(term))) list.append(savedRow(item));
-    }
+        return fields.some(text => text.toLowerCase().includes(term));
+    });
+    for (const item of visibleItems) list.append(savedRow(item));
+    byId("group-report").hidden = !visibleItems.length;
+    byId("group-report").textContent = "PDF report (" + visibleItems.length + ")";
     byId("no-saves").hidden = !term || Boolean(list.children.length);
     updateSelection();
 }
@@ -105,9 +110,15 @@ function updateSelection() {
 // The destination comes from the server-rendered catalog. Only a deliberate
 // Open action submits inputs. Imported results are just text until recalculated.
 function reopen(item) {
+    const link = catalog.get(item.tool);
+    const target = link.href + "#saved=" + item.id + "." + item.updated;
+    if (link.hasAttribute("data-local")) {
+        location.assign(target);
+        return;
+    }
     const form = document.createElement("form");
     form.method = "post";
-    form.action = catalog.get(item.tool).href + "#saved=" + item.id + "." + item.updated;
+    form.action = target;
     for (const [name, value] of item.inputs) {
         const input = document.createElement("input");
         input.type = "hidden";
@@ -120,33 +131,13 @@ function reopen(item) {
     form.remove();
 }
 
-const inputLabels = {
-    typical: "Typical load (W)", peak: "Peak load (W)", watts: "Typical power (W)",
-    voltage: "Voltage (V)", hours: "Hours per day", rate: "Rate ($/kWh)",
-    limit_percent: "Circuit target (%)", circuit_amps: "Circuit rating (A)", headroom: "Headroom (%)",
-    rated_va: "Rating (VA)", rated_w: "Rating (W)", battery_wh: "Usable energy (Wh)",
-    shutdown: "Shutdown (min)", reduction: "Reduction (%)", efficiency: "Efficiency (%)",
-    curve: "Load (W), runtime (min)", growth: "Device growth (%)", vlan_id: "VLAN ID",
-    value_to_convert: "Input value", target_baud: "Target baud rate", duty_cycle: "Duty cycle (%)",
-    input_voltage: "Input voltage (V)", resistor_1: "R1 (Ω)", resistor_2: "R2 (Ω)",
-    resistance: "Resistance (Ω)", resistors: "Resistors (Ω)", current: "Current (A)", power: "Power (W)",
-};
-
-// Preserve repeated equipment rows, units, and repeated labels such as UART
-// baud error. Use the occurrence number to align them across two calculations.
-function values(item, section) {
-    const seen = new Map();
-    const rows = new Map();
-    for (const [key, value] of item[section]) {
-        const label = section === "results" ? key :
-            inputLabels[key] || key.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
-        const count = (seen.get(label) || 0) + 1;
-        seen.set(label, count);
-        rows.set(count === 1 ? label : label + " (" + count + ")", value);
-    }
-    if (item.tool === "networking.hosts" && section === "inputs" && !rows.has("Gateway")) rows.set("Gateway", "no");
-    return rows;
+function reportItem(item) {
+    return {...item, label: catalog.get(item.tool).textContent.trim(), group: groupName(item.projectId)};
 }
+
+byId("group-report").addEventListener("click", () => {
+    previewReport(byId("group-name").textContent, visibleItems.map(reportItem), folder?.notes);
+});
 
 function savedRow(item) {
     const row = byId("calculation-template").content.firstElementChild.cloneNode(true);
@@ -171,6 +162,7 @@ function savedRow(item) {
     const open = row.querySelector(".open-save");
     open.setAttribute("aria-label", "Open " + item.name);
     open.addEventListener("click", () => reopen(item));
+    row.querySelector("[data-report]").addEventListener("click", () => previewReport(item.name, [reportItem(item)]));
     const expand = row.querySelector(".show-save");
     expand.title = "View inputs and results, edit or move";
     const detail = row.querySelector(".saved-detail");

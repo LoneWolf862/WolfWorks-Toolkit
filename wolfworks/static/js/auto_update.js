@@ -19,6 +19,7 @@ function cancel() {
 function display(doc) {
     const next = doc.getElementById(output.id);
     if (!next) throw new Error("No results");
+    if (output.querySelector("details.formula[open]")) next.querySelector("details.formula")?.setAttribute("open", "");
     output.replaceChildren(...next.childNodes);
     if (secondary) {
         document.querySelector(secondary)?.remove();

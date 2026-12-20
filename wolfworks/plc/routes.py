@@ -3,7 +3,7 @@
 import json
 
 import click
-from flask import make_response, render_template
+from flask import render_template
 
 from . import plc_bp
 from .models import IOPoint
@@ -11,14 +11,12 @@ from .models import IOPoint
 
 @plc_bp.get("/")
 def index():
-    response = make_response(render_template("plc/index.html"))
-    # Even if a script fails, forms and project files must never be posted.
-    response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; connect-src 'none'; form-action 'none'; "
-        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
-    )
-    response.headers["Cache-Control"] = "no-store"
-    return response
+    return render_template("plc/index.html")
+
+
+@plc_bp.get("/register-decoder/")
+def register_decoder():
+    return render_template("local_calculator.html", decoder=True)
 
 
 @plc_bp.cli.command("export-legacy")

@@ -4,13 +4,14 @@
 {% set home = request.endpoint == 'core.home' %}
 {% set projects_page = request.endpoint == 'core.projects' %}
 {% set calculator_groups = ['electrical', 'networking', 'servertools'] %}
+{% set local_calculators = ['plc.register_decoder', 'electrical.unit_converter'] %}
 {% set directory = home or request.endpoint in ['electrical.index', 'file_formats.index'] %}
 {% set views = {'all':'All tools', 'favorites':'Favorites', 'recent':'Recently used'} %}
 {% set view = request.args.get('view') if home and request.args.get('view') in views else 'all' %}
 {% set logo = url_for('static', filename='images/wolfworks.webp') %}
 {% set tool_id = 'file_formats.reference' if request.endpoint == 'file_formats.format_detail' else request.endpoint %}
 {% set current_tool = tools|selectattr(0, 'equalto', tool_id)|first %}
-{% set calculator = current_tool and request.blueprint in calculator_groups %}
+{% set calculator = current_tool and (request.blueprint in calculator_groups or tool_id in local_calculators) %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -26,6 +27,7 @@
     <script defer src="{{ url_for('static', filename='js/tool_search.js') }}"></script>
     {% if calculator or projects_page %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/projects.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
     {% endif %}
     {% if calculator %}
     <script defer src="{{ url_for('static', filename='js/results.js') }}"></script>

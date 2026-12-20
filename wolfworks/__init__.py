@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, request
 
 from wolfworks.extensions import db, migrate
 from wolfworks.electrical.formatting import format_engineering
@@ -39,5 +39,24 @@ def create_app(test_config=None):
 
     from wolfworks.file_formats import file_formats_bp
     app.register_blueprint(file_formats_bp)
+
+    @app.after_request
+    def private_pages(response):
+        # A shared proxy must never reuse a calculation, export, or error page.
+        if request.endpoint != "static":
+            response.headers["Cache-Control"] = "private, no-store"
+            response.headers["Referrer-Policy"] = "no-referrer"
+        # The Projects page can reopen an existing calculator with a same-site
+        # POST. Local editors have no reason to send a form or fetch any data.
+        if request.endpoint in {
+            "core.projects", "plc.index", "plc.register_decoder", "electrical.unit_converter",
+            "file_formats.json_tools", "file_formats.csv_tools",
+        }:
+            forms = "'self'" if request.endpoint == "core.projects" else "'none'"
+            response.headers["Content-Security-Policy"] = (
+                f"default-src 'self'; connect-src 'none'; form-action {forms}; "
+                "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+            )
+        return response
 
     return app

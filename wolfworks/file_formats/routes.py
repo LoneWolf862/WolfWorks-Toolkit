@@ -1,4 +1,4 @@
-from flask import abort, make_response, render_template, request
+from flask import abort, render_template, request
 
 from . import file_formats_bp
 from .formats import FILE_FORMATS
@@ -22,25 +22,14 @@ def index():
     return render_template("file_formats/index.html", file_formats=FILE_FORMATS)
 
 
-def _editor(kind):
-    # Editors have no upload or form endpoints, even when JavaScript fails.
-    response = make_response(render_template("file_formats/editor.html", kind=kind))
-    response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; connect-src 'none'; form-action 'none'; "
-        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
-    )
-    response.headers["Cache-Control"] = "private, no-store"
-    return response
-
-
 @file_formats_bp.get("/json/")
 def json_tools():
-    return _editor("json")
+    return render_template("file_formats/editor.html", kind="json")
 
 
 @file_formats_bp.get("/csv/")
 def csv_tools():
-    return _editor("csv")
+    return render_template("file_formats/editor.html", kind="csv")
 
 
 @file_formats_bp.get("/compare/")

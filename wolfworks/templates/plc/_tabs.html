@@ -1,0 +1,5 @@
+<nav class="tool-tabs" aria-label="PLC tools">
+    {% for endpoint, label in [('plc.index', 'I/O configurator'), ('plc.register_decoder', 'Register decoder')] %}
+    <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+</nav>

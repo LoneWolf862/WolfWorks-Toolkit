@@ -196,7 +196,7 @@ function detect(text, hint) {
     return candidates.sort((a, b) => score(b) - score(a))[0];
 }
 
-function formulaLike(cell) {
+export function formulaLike(cell) {
     // Keep ordinary signed readings intact.
     return (/^[\t\r\n]|^\s*[=+\-@＝＋－＠]/u.test(cell) &&
         !/^[+-](?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(cell));

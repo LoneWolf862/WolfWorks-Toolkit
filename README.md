@@ -12,23 +12,33 @@ A modular, browser-based collection of engineering calculators, industrial autom
 
 ### Finding and using tools
 
-- Browse 17 tools by category. Press `/` or `Ctrl+K` (`Cmd+K` on Mac) to search. On directory pages, search filters the current list. Inside a tool, search opens the full catalog. Press Enter to open a match or Escape to dismiss search.
+- Browse 19 tools by category. Press `/` or `Ctrl+K` (`Cmd+K` on Mac) to search. On directory pages, search filters the current list. Inside a tool, search opens the full catalog. Press Enter to open a match or Escape to dismiss search.
 - Star a tool to add it to **Favorites**. **Recently used** lists the last eight different tools and has a **Clear history** button. These lists store tool identifiers in this browser. They exclude URLs, input values and file contents.
 - Use the top navigation to switch categories or open **Toolkit** for All tools, Favorites and Recently used. On a phone, open the menu at the top right. The theme button switches between Dark, Light and System. Dark is the default and the browser remembers your choice.
 - Use the copy icons beside results to copy a displayed value with its units. If clipboard access is unavailable, the tool selects the text for manual copying.
-- Electrical calculators send complete inputs to Flask as you type. Turn off **Update results as I type** to calculate manually. **Use example** loads sample inputs and calculates them. Analog scaling previews run locally until you choose **Scale Value**.
+- Electrical calculators with **Update results as I type** send complete inputs to Flask as you type. Turn it off to calculate manually. **Use example** loads sample inputs and calculates them. Analog scaling previews run locally until you choose **Scale Value**. The unit converter and register decoder run entirely in the browser.
+- Expand **How it’s calculated** below a result to see the method and the values used. Displayed intermediate values may be rounded.
 - Networking, rack power and UPS forms default to manual submission. Enabling **Live updates** sends the current form and subsequent valid edits to the server for calculation on that page. Opening a rack plan switches back to manual mode for review.
 
 ### Saved calculations and projects
 
-- Choose **Save calculation** on a valid result in any of the 12 electrical, networking, rack power and UPS calculators. Name it, add optional notes and choose a project, create one or leave it **Unfiled**. Wait for live results or calculate again after changing inputs.
+- Choose **Save calculation** on a valid result in any of the 14 calculators. Name it, add optional notes and choose a project, create one or leave it **Unfiled**. Wait for live results or calculate again after changing inputs.
 - Open **Projects** in the top navigation to search saved calculations by name, notes, project or tool. Expand a row to inspect the original inputs and key readings, edit the name or notes, move it, duplicate it or delete it. Select two calculations from the same tool to compare their saved values side by side. Highlighting compares the displayed text, so different units or formatting can show as changes.
-- Select **Open** to send the saved calculator inputs to Flask and recalculate with the current tool. This includes any equipment names or network values in the form. Project names, calculation titles and notes stay in the browser. Choose **Save changes** to update the original or **Save as new** to keep both versions.
+- Select **Open** to recalculate with the current tool. The register decoder and unit converter reopen locally. Other calculators send inputs to Flask, including any equipment names or network values in the form. Project names, calculation titles and notes stay in the browser. Choose **Save changes** to update the original or **Save as new** to keep both versions.
 - Use **New project** to group work across different tools. The selected project is suggested when saving in the same tab. Deleting a project moves its calculations to **Unfiled**. PLC I/O projects use their existing separate editor and backup format. File editor contents are excluded.
 - **Export JSON** backs up the selected project, the unfiled group or the entire workspace from **All calculations**. **Import JSON** adds a copy with fresh identifiers and numbers conflicting names. Importing a file does not submit it. Review unfamiliar inputs before opening them. Treat saved results as snapshots and recalculate before relying on them.
 - Saves live in this browser profile on this site. Other users of the same profile can see them. Clearing site data or ending a private session can remove them. Keep a backup before changing devices. Version 1 `.wolfworks.json` files and the combined workspace are limited to 4 MiB each, subject to browser storage availability.
 
+### Reports and privacy
+
+- On a calculator, select **PDF report** for the current inputs, results, calculation steps and available schematics or UPS curve. On **Projects**, expand one calculation for its report or use the group report for all visible search results. The number on the button shows how many calculations will be included. The comparison checkboxes only control **Compare**.
+- Project reports use saved readings without submitting or recalculating them. Open a calculation first to include its current working. Review the title, assumptions and notes, then select **Print / Save PDF** and choose **Save as PDF** in the browser. Report edits leave saved data unchanged.
+- The public routes do not read or write the legacy PLC database. Flask processes submissions for the current request and marks dynamic responses `private, no-store`. The local editors, decoder and converter block form submissions and network fetches. The Projects page permits same-site forms so you can explicitly reopen a server calculation.
+- Use separate browser profiles on shared computers. Saved data is scoped to the site and browser profile. Anyone using that profile can see those saves. Exported reports and backups are ordinary files, so choose a private download location.
+
 ### Electrical engineering
+
+- **Engineering Unit Converter** covers 20 quantities, including electrical values, pressure, torque, volume flow and temperature. Use **Temperature difference** for changes in temperature. **Swap units** uses the converted value as the new input.
 
 - **Ohm's Law:** Calculate voltage, current, resistance, and power from applicable inputs.
 - **Voltage divider:** Calculate divider output from source voltage and resistors.
@@ -39,6 +49,9 @@ A modular, browser-based collection of engineering calculators, industrial autom
 
 ### PLC and industrial automation
 
+- **Register Decoder** converts 16-, 32- and 64-bit values between hex, binary, decimal words, signed and unsigned integers and IEEE 754 floating point (32/64 bits). Choose the wire byte order or toggle an individual bit. Wire words are unsigned 16-bit decimal values in transmission order.
+- In **I/O Configurator**, download **CSV template** for example digital and analog rows. Import UTF-8 CSV or TSV up to 2 MiB. Use `tag_name`, `io_type` and `address` plus an optional `description`. AI and AO rows also require `signal_min`, `signal_max`, `signal_unit`, `engineering_min`, `engineering_max` and `engineering_unit`. Leave range fields empty for digital points.
+- CSV import validates the entire list before asking you to name a new project. Repeated tags or addresses are rejected. **Export CSV** includes saved points and prefixes formula-like cells with an apostrophe for spreadsheets. Use JSON for a complete project backup.
 - Create, rename and switch between projects. Add, edit and remove DI, DO, AI and AO tags. Tag names and addresses are unique within each project, ignoring case.
 - Choose **Scale** on a saved AI or AO point to open the calculator in a separate tab. Inputs start with signal-to-engineering conversion and outputs start in reverse. Edits in the calculator leave the saved point unchanged.
 - The shortcut uses a browser URL fragment containing only the I/O type, range limits and units. The calculator clears the fragment after reading it. **Scale Value** submits the conversion direction, value, ranges and units to Flask. Project names, tag names, descriptions and PLC addresses stay in the editor.
@@ -166,7 +179,7 @@ With the virtual environment active, run the Python and JavaScript tests from th
 
 ```bash
 python -m pytest
-node --test tests/plc_projects.test.mjs tests/file_data.test.mjs tests/calculations.test.mjs
+node --test tests/*.test.mjs
 ```
 
 ### Legacy PLC data
@@ -279,7 +292,7 @@ Resources useful for developing and maintaining this project:
 
 ## Future Work
 
-- [ ] Add PLC CSV import/export.
+- [x] Add PLC CSV import/export.
 - [ ] Add example files and links between related formats in the catalog.
 - [x] Organize the tool directory, add keyboard search and filter the file format reference.
 - [ ] Expand automated tests and validate additional edge cases.

@@ -43,6 +43,32 @@
     {% if span %}
     <div class="ups-key"><span>Before shutdown</span><span>Shutdown</span></div>
     {% endif %}
+    {% from "_formula.html" import formula %}
+    {% set work = namespace(steps=[]) %}
+    {% for sample in result.runtimes %}
+        {% set label = sample.demand.label ~ " · " %}
+        {% set watts = sample.demand.watts %}
+        {% set work.steps = work.steps + [(label ~ "Apparent power", watts ~ " ÷ " ~ load.power_factor ~ " ≈ " ~ fmt(sample.demand.va) ~ " VA")] %}
+        {% if sample.issue %}
+            {% set work.steps = work.steps + [(label ~ "Runtime unavailable", sample.issue)] %}
+        {% else %}
+            {% if profile.output_wh is not none %}
+                {% set method = ("Output energy × 60 / load", profile.output_wh ~ " × 60 ÷ " ~ watts ~ " ≈ " ~ fmt(sample.nominal) ~ " min") %}
+            {% elif sample.points|length == 1 %}
+                {% set method = ("Runtime curve lookup", watts ~ " W → " ~ fmt(sample.nominal) ~ " min") %}
+            {% else %}
+                {% set w1, t1 = sample.points[0] %}
+                {% set w2, t2 = sample.points[1] %}
+                {% set method = ("Interpolate between runtime points", t1 ~ " + (" ~ t2 ~ " − " ~ t1 ~ ") × (" ~ watts ~ " − " ~ w1 ~ ") ÷ (" ~ w2 ~ " − " ~ w1 ~ ") ≈ " ~ fmt(sample.nominal) ~ " min") %}
+            {% endif %}
+            {% set work.steps = work.steps + [
+                (label ~ method[0], method[1]),
+                ("Apply runtime reduction", fmt(sample.nominal) ~ " × (1 − " ~ load.reduction ~ " / 100) ≈ " ~ fmt(sample.minutes) ~ " min"),
+                ("Reserve shutdown time", "max(0, " ~ fmt(sample.minutes) ~ " − " ~ load.shutdown ~ ") ≈ " ~ fmt(sample.available) ~ " min")
+            ] %}
+        {% endif %}
+    {% endfor %}
+    {{ formula(work.steps) }}
     {% if profile.output_wh is not none %}
     <p class="rack-help">Energy estimate from {{ quantity(profile.output_wh) }} Wh at the output ({{ values.battery_wh }} Wh × {{ values.efficiency }}% efficiency). Actual usable energy can change with load.</p>
     {% else %}

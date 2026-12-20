@@ -1,0 +1,62 @@
+#report-calculation, .report-bar button:first-child {
+    color: var(--secondary);
+    background: var(--field);
+    border: 1px solid var(--control-line);
+    padding-inline: .9rem;
+}
+#report-calculation:hover, .report-bar button:first-child:hover { color: var(--accent); border-color: var(--highlight); }
+#report-calculation:disabled { opacity: .55; cursor: not-allowed; }
+.report-bar button:last-child, #swap-units { background: var(--accent); border-color: var(--accent); color: var(--on-action); }
+.report-bar button:last-child:hover, #swap-units:hover { background: var(--hover-action); }
+body.reporting > :not(#report-view), body.reporting::before { display: none !important; }
+#report-view { width: min(100% - 2rem, 50rem); margin: 1.25rem auto 3rem; }
+.report-controls { padding: 1.1rem; margin-bottom: 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.report-controls p { max-width: none; font-size: .92rem; }
+.report-controls :is(input:not([type=checkbox]), textarea) { margin-bottom: .6rem; width: 100%; }
+.report-controls input[type=checkbox] { width: 1rem; min-height: auto; margin: 0 .4rem 0 0; vertical-align: middle; }
+.report-bar, .report-brand { display: flex; align-items: center; gap: .75rem; }
+.report-bar { flex-wrap: wrap; justify-content: space-between; }
+.report-sheet {
+    --panel: white; --field: white; --layer: #f3f4f5; --accent: #a44800; --ink: #18191b; --secondary: #36373b; --muted: #53565d; --line: #d0d0d3;
+    background: white; color: var(--ink); color-scheme: light; padding: clamp(1rem, 4vw, 2.2rem);
+    overflow-wrap: anywhere; font-size: 14px; line-height: 1.4;
+}
+.report-brand { padding-bottom: .5em; border-bottom: 3px solid #e68625; margin-bottom: 1em; }
+.report-brand time { margin-left: auto; white-space: nowrap; }
+.report-brand img { width: 3.6em; height: 3.6em; }
+.report-sheet h1 { font-size: 1.8em; }
+.report-sheet h2 { font-size: 1.35em; margin: 0 0 .2em; }
+.report-sheet h3, .report-sheet caption { color: var(--accent); font-size: 1.05em; font-weight: 650; text-align: left; margin: 0 0 .25em; }
+.report-sheet p { max-width: none; margin: .25em 0 .7em; }
+.report-sheet .report-meta { font-weight: 600; color: var(--secondary); }
+.report-sheet .report-note { white-space: pre-wrap; color: var(--ink); }
+.report-sheet .report-note:empty { display: none; }
+.report-entry { padding-top: .85em; border-top: 1px solid var(--line); }
+.report-entry + .report-entry { margin-top: 1.6em; border-top: 2px solid #e68625; }
+.report-sheet table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: .85em 0 1.15em; }
+.report-sheet :is(td, th) { white-space: pre-wrap; padding: .28em .4em; color: var(--ink); text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); font-size: 1em; }
+.report-sheet th { width: 41%; font-weight: 500; color: var(--secondary); }
+.report-sheet .report-data th { width: auto; }
+.report-sheet .report-data { font-size: .92em; }
+.report-sheet .report-data thead { display: table-header-group; }
+.report-curve { --blue: #0073a5; }
+.report-sheet td, .report-sheet li span { font-family: var(--mono); }
+.report-sheet ol { margin: 0 0 1em; padding-left: 1.5em; }
+.report-sheet li span { display: block; }
+.report-sheet li + li { margin-top: .38em; }
+.report-sheet figure { margin: .75em 0 0; padding: .6em; border: 1px solid var(--line); }
+.report-sheet figcaption { text-align: center; font-size: 1em; margin: .35em 0; }
+@media print {
+    @page { margin: 15mm; }
+    #report-view { margin: 0; width: 100%; }
+    .report-controls { display: none !important; }
+    .report-sheet { padding: 0; font-size: 10pt; print-color-adjust: exact; }
+    .report-sheet :is(h1,h2,h3,caption,.report-brand,.report-meta) { break-after: avoid; }
+    .report-sheet :is(tr,li,figure) { break-inside: avoid; }
+    .report-entry + .report-entry { break-before: page; border-top: 0; margin-top: 0; }
+}
+@media (max-width: 430px) {
+    .report-bar b { display: none; }
+    .report-brand { flex-wrap: wrap; }
+    .report-brand b { flex: 1; }
+}

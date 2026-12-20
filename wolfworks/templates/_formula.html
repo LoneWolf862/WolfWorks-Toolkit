@@ -1,0 +1,10 @@
+{% macro formula(steps) -%}
+<details class="formula">
+    <summary>How it’s calculated</summary>
+    <ol>
+        {% for title, expression in steps %}
+        <li><b>{{ title }}</b><span>{{ expression }}</span></li>
+        {% endfor %}
+    </ol>
+</details>
+{%- endmacro %}

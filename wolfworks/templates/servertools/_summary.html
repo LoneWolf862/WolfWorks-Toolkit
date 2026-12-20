@@ -49,6 +49,13 @@
         {% if planned > plan.rated_watts %}The plan exceeds the full {{ fmt(plan.circuit_amps).removesuffix('.00') }} A rating by {{ fmt(plan.amps(planned - plan.rated_watts)) }} A.{% endif %}
     </p>
     <p class="rack-help">The plan includes {{ fmt(plan.reserve_watts).removesuffix('.00') }} W of headroom and totals {{ fmt(plan.planned_va).removesuffix('.00') }} VA at the selected power factor.</p>
+    {% from "_formula.html" import formula %}
+    {{ formula([
+        ("Planned load = peak × (1 + headroom / 100)", fmt(peak) ~ " × (1 + " ~ plan.headroom ~ " / 100) ≈ " ~ fmt(planned) ~ " W"),
+        ("Apparent power = planned load / power factor", fmt(planned) ~ " ÷ " ~ plan.power_factor ~ " ≈ " ~ fmt(plan.planned_va) ~ " VA"),
+        ("Current = apparent power / supply voltage", fmt(plan.planned_va) ~ " ÷ " ~ plan.voltage ~ " ≈ " ~ fmt(plan.amps(planned)) ~ " A"),
+        ("Target current = circuit rating × target / 100", plan.circuit_amps ~ " × " ~ plan.limit_percent ~ " / 100 ≈ " ~ fmt(plan.target_amps) ~ " A")
+    ]) }}
     <form class="ups-transfer" method="post" target="_blank" rel="noopener"
           action="{{ url_for('servertools.ups_runtime') }}">
         <input type="hidden" name="from_rack" value="1">

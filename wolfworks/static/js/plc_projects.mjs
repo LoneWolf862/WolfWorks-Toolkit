@@ -94,6 +94,10 @@ export function importProject(json, projects) {
     } catch {
         throw new Error("The selected file is not valid JSON.");
     }
+    return importedCopy(data, projects);
+}
+
+export function importedCopy(data, projects) {
     const project = validateProject(data);
     const names = new Set(projects.map(p => key(p.name)));
     const original = project.name;

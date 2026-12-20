@@ -173,7 +173,7 @@
         if (!menu) window.scrollTo(0, 0);
     });
     document.addEventListener("keydown", event => {
-        if (event.defaultPrevented || event.isComposing || $("dialog[open]")) return;
+        if (event.defaultPrevented || event.isComposing || $("dialog[open], #report-view")) return;
         if (event.key === "Escape") {
             const opened = disclosures.find(item => item.open);
             if (opened) {

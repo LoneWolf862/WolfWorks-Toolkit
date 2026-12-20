@@ -39,6 +39,7 @@
             const result = doc.querySelector("[data-output]");
             if (!result) throw new Error("Unexpected result format");
             if (controller.signal.aborted) return;
+            if (output.querySelector("details.formula[open]")) result.querySelector("details.formula")?.setAttribute("open", "");
             output.replaceChildren(result);
             addCopyButtons(output);
             if (explicit) document.getElementById("results").focus();

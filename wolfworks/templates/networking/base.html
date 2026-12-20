@@ -40,6 +40,7 @@
             <p class="pending" id="network-pending" role="status" hidden>Inputs changed. Select “{{ submit_label }}” to update the results.</p>
             <div id="network-results">
                 {% block results %}{% endblock %}
+                {% include "networking/_working.html" %}
             </div>
             {% endif %}
         </div>

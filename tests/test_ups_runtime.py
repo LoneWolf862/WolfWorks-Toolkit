@@ -23,6 +23,16 @@ ENERGY = {
 }
 
 
+def test_runtime_working_uses_actual_interpolation_points_or_energy(client):
+    curve = client.post(URL, data=CUSTOM).text
+    assert "Runtime curve lookup" in curve
+    assert "18 + (8 − 18) × (880 − 500) ÷ (1000 − 500)" in curve
+    assert "Apply runtime reduction" in curve
+    energy = client.post(URL, data=ENERGY).text
+    assert "Output energy × 60 / load" in energy
+    assert "Interpolate between runtime points" not in energy
+
+
 @pytest.mark.parametrize("key, page, rated, first, half, full", [
     ("9px1500", 3, 1500, 145, 14, 5),
     ("9px1500-1", 4, 1500, 542, 55, 25),

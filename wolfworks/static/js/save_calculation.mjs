@@ -1,8 +1,10 @@
 import {openWorkspace, STORAGE_KEY} from "./calculations.mjs";
 import {byId, editCalculation, notify} from "./workspace_dialog.mjs";
+import {previewReport} from "./reports.mjs";
 
 const tool = document.body.dataset.current;
 const button = byId("save-calculation");
+const report = byId("report-calculation");
 const context = byId("saved-context");
 const projectsUrl = context.href;
 const output = document.querySelector("#live-output, #scaling-output, #network-output, #rack-results, #ups-output");
@@ -58,7 +60,7 @@ function refresh() {
     const results = readings();
     snapshot = results.length && !form().matches(":invalid")
         ? {tool, inputs: [...new FormData(form())], results} : null;
-    button.disabled = !snapshot;
+    button.disabled = report.disabled = !snapshot;
     button.title = snapshot ? "Save inputs and results in this browser" : "Calculate a valid result before saving";
 }
 
@@ -81,6 +83,9 @@ if (ref) {
     try {
         const record = openWorkspace(localStorage).calculations.find(c => c.tool === tool && c.id + "." + c.updated === ref);
         remember(record);
+        if (record && byId("local-form")) {
+            form().dispatchEvent(new CustomEvent("restore-inputs", {detail: Object.fromEntries(record.inputs)}));
+        }
         if (!record) notify("That save has changed or was removed. You can save a new calculation.");
     } catch {
         notify("Could not open saved calculations in this browser.");
@@ -94,12 +99,23 @@ document.addEventListener("submit", event => {
     }
 });
 
-button.addEventListener("click", () => {
+function currentResult() {
     if (!snapshot || JSON.stringify([...new FormData(form())]) !== JSON.stringify(snapshot.inputs)) {
-        button.disabled = true;
-        notify("The inputs changed. Calculate again before saving.");
-        return;
+        button.disabled = report.disabled = true;
+        notify("The inputs changed. Calculate again to update the results.");
+        return false;
     }
+    return true;
+}
+
+report.addEventListener("click", () => {
+    if (!currentResult()) return;
+    const label = clean(document.querySelector("main h1"));
+    previewReport(editing?.name || label, [{...snapshot, label, notes: editing?.notes, output}]);
+});
+
+button.addEventListener("click", () => {
+    if (!currentResult()) return;
     try {
         const store = openWorkspace(localStorage);
         let projectId = "";

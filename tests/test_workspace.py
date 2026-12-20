@@ -5,16 +5,16 @@ import pytest
 
 def test_workspace_and_collections_use_the_same_catalog(client):
     home = client.get("/").text
-    assert home.count('class="tool-card"') == 17
+    assert home.count('class="tool-card"') == 19
     assert home.count('class="tool-section"') == 5
-    assert home.count('data-star="') == 17
+    assert home.count('data-star="') == 19
     for choice in ("light", "dark", "system"):
         assert f'data-theme-choice="{choice}"' in home
     for view in ("favorites", "recent"):
         html = client.get("/", query_string={"view": view}).text
         assert f'data-view="{view}"' in html
         assert 'id="empty-collection"' in html
-        assert html.count('class="tool-card"') == 17
+        assert html.count('class="tool-card"') == 19
     assert 'data-view="all"' in client.get("/?view=unknown").text
 
 
@@ -34,15 +34,30 @@ def test_live_result_matches_full_submission(client, path, fields, result):
     full = client.post(url, data=fields).text
     live = client.post(url, data=fields, headers={"X-Toolkit-Result": "1"}).text.strip()
     assert 'data-output' in live and 'data-copy' in live and result in live
+    assert '<details class="formula">' in live and "How it’s calculated" in live
     assert '<form' not in live and '<script' not in live
     assert live in full
     assert 'js/calculator.js' in full
+
+
+@pytest.mark.parametrize("inputs,working", [
+    ({"voltage": "12 V", "resistance": "1 kΩ"}, "12 ÷ 1000 = 0.012 A"),
+    ({"voltage": "12", "current": "20mA"}, "12 ÷ 0.02 = 600 Ω"),
+    ({"voltage": "12", "power": "6"}, "6 ÷ 12 = 0.5 A"),
+    ({"current": "3", "resistance": "4"}, "3 × 4 = 12 V"),
+    ({"current": "3", "power": "36"}, "36 ÷ 3 = 12 V"),
+    ({"resistance": "4", "power": "36"}, "√(36 × 4) = 12 V"),
+])
+def test_working_follows_the_two_known_values(client, inputs, working):
+    html = client.post("/electrical/ohms-law/", data=inputs).text
+    assert working in html
 
 
 def test_live_error_returns_no_stale_values(client):
     html = client.post("/electrical/ohms-law/", data={"voltage": "1", "resistance": "0"},
                        headers={"X-Toolkit-Result": "1"}).text
     assert 'role="alert"' in html and "data-copy" not in html
+    assert '<details class="formula">' not in html
 
 
 @pytest.mark.parametrize("path", ["/plc/", "/file-formats/json/", "/file-formats/csv/",

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ current_tool[1] }} | WolfWorks Engineering Toolkit{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/electrical.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/local_tools.css') }}">
+{% endblock %}
+{% block content %}
+{% if decoder %}{% include "plc/_tabs.html" %}{% endif %}
+<div class="calculation-title"><h1>{{ current_tool[1] }}</h1>{{ save_control() }}</div>
+{% if decoder %}
+<p>Decode bytes from a PLC or encode a number into register words. Select a bit to flip it.</p>
+{% else %}
+<p>Convert an engineering value between units. Use decimal or scientific notation.</p>
+{% endif %}
+<noscript>This calculator needs JavaScript to run in your browser.</noscript>
+<div class="calculator-layout workbench needs-js">
+    <section class="calculator-panel inputs">
+        <div class="panel-heading">
+            <h2>Inputs</h2>
+            <button type="button" class="example" id="example">Use example</button>
+        </div>
+        <form id="local-form" method="dialog" autocomplete="off">
+            {% if decoder %}
+            <label for="width">Data width</label>
+            <select id="width" name="width" required>
+                {% for width in (16,32,64) %}<option value="{{ width }}">{{ width }} bits</option>{% endfor %}
+            </select>
+            <label for="representation">Input format</label>
+            <select id="representation" name="representation" required>
+                <option value="hex">Hexadecimal</option>
+                <option value="binary">Binary</option>
+                <option value="words">16-bit words (decimal)</option>
+                <option value="integer">Integer (decimal)</option>
+                <option value="float">Floating point (IEEE 754)</option>
+            </select>
+            <label for="byte_order">Wire byte order</label>
+            <select id="byte_order" name="byte_order" required></select>
+            <label for="register_value">Register value</label>
+            <input id="register_value" name="register_value" maxlength="160" spellcheck="false" required aria-describedby="format-hint">
+            <small id="format-hint"></small>
+            {% else %}
+            <label for="quantity">Quantity</label>
+            <select id="quantity" name="quantity" required></select>
+            <label for="input_value">Value</label>
+            <input id="input_value" name="input_value" maxlength="64" spellcheck="false" required>
+            <label for="from_unit">From</label>
+            <select id="from_unit" name="from_unit" required></select>
+            <label for="to_unit">To</label>
+            <select id="to_unit" name="to_unit" required></select>
+            <button type="button" id="swap-units">Swap units</button>
+            {% endif %}
+        </form>
+        <small class="local-note">Runs in this browser. Anyone using this browser profile can open its saves.</small>
+    </section>
+    <section class="calculator-panel readings" id="results" tabindex="-1">
+        <div class="panel-heading"><h2>Results</h2><span id="live-status">Live</span></div>
+        <div id="live-output"></div>
+        <span class="sr-only" aria-live="polite" id="local-status"></span>
+    </section>
+</div>
+<script type="module" src="{{ url_for('static', filename='js/local_tools.mjs') }}"></script>
+{% endblock %}

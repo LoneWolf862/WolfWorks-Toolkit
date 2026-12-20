@@ -60,12 +60,14 @@
         <p class="error" role="alert">{{ error }}</p>
         {% elif result %}
         {% set forward = direction == "signal_to_engineering" %}
+        {% from "_formula.html" import formula %}
         {% set input_unit, output_unit = (signal_unit, engineering_unit) if forward else (engineering_unit, signal_unit) %}
         <section class="calculator-panel scaling-result">
             <h2>{{ "Engineering Value" if forward else "Signal Value" }}</h2>
             <strong>{{ "%.6g"|format(result.output_value) }} {{ output_unit }}</strong>
             <p>For {{ "%.6g"|format(result.input_value) }} {{ input_unit }} at {{ "%.4g"|format(result.percentage) }}% of the input range.</p>
             <progress aria-label="Position in range" value="{{ result.percentage }}" max="100"></progress>
+            {{ formula(steps) }}
         </section>
         {% endif %}
         <section class="calculator-panel scaling-result" id="scale-preview" aria-live="polite" hidden>
@@ -73,6 +75,13 @@
             <strong hidden><span id="scale-value"></span></strong>
             <p id="preview-note"></p>
             <progress aria-label="Preview position in range" max="100" hidden></progress>
+            <details class="formula" hidden>
+                <summary>How it’s calculated</summary>
+                <ol>
+                    <li><b>Fraction = (input − start) / input span</b><span id="fraction-step"></span></li>
+                    <li><b>Output = start + fraction × output span</b><span id="output-step"></span></li>
+                </ol>
+            </details>
         </section>
         <section class="calculator-panel" id="scale-reference" hidden>
             <h2>Reference points</h2>

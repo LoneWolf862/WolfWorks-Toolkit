@@ -32,6 +32,24 @@ test("save a named result and new project in a single write, leaving PLC data in
     assert.equal(browser.getItem(PLC_KEY), "legacy");
 });
 
+test("local calculators save and reopen in their own browser profile only", () => {
+    const a = storage(), b = storage();
+    const store = openWorkspace(a);
+    const tools = [
+        ["electrical.unit_converter", {quantity: "Pressure", input_value: "100", from_unit: "psi", to_unit: "bar"}],
+        ["plc.register_decoder", {width: "32", representation: "hex", byte_order: "CDAB", register_value: "00 00 41 48"}],
+    ];
+    for (const [tool, fields] of tools) {
+        const entry = {...sample, tool, name: tool, inputs: Object.entries(fields)};
+        const saved = store.saveCalculation(entry);
+        assert.deepEqual(openWorkspace(a).calculations.find(c => c.id === saved.id).inputs, entry.inputs);
+        assert.throws(() => store.saveCalculation({...saved, inputs: [...entry.inputs, ["export", "json"]]}), /Unexpected field/);
+        assert.throws(() => store.saveCalculation({...saved, inputs: entry.inputs.slice(1)}), /Missing fields/);
+    }
+    assert.deepEqual(openWorkspace(b).calculations, []);
+    assert.equal(b.getItem(STORAGE_KEY), null);
+});
+
 test("project and calculation edits keep identities and support moving and copying", () => {
     const store = openWorkspace(storage());
     const saved = store.saveCalculation(sample, "First");

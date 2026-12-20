@@ -26,7 +26,17 @@ def test_examples_and_shared_controls(client, path, expected):
     assert 'role="alert"' not in response.text
     assert "css/networking.css" in response.text
     assert "js/networking.js" in response.text
+    assert '<details class="formula">' in response.text
     assert response.cache_control.private and response.cache_control.no_store
+
+
+def test_network_working_includes_prefix_exceptions_and_rounding(client):
+    for prefix, usable in [(30, "4 − 2 = 2"), (31, "Usable = 2"), (32, "Usable = 1")]:
+        html = client.post("/networking/", data={"network": f"192.0.2.1/{prefix}"}).text
+        assert usable in html
+    lan = client.post("/networking/hosts/", data={"hosts": "9", "growth": "15", "gateway": "yes"}).text
+    assert "ceil(9 × 15 / 100) = 2" in lan
+    assert "12 + 2 → 16 addresses → /28" in lan
 
 
 def test_analyzer_mask_and_bit_boundaries(client):

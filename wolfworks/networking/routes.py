@@ -19,12 +19,6 @@ def limit_request_size():
     request.max_content_length = 64 * 1024
 
 
-@networking_bp.after_request
-def no_cache(response):
-    response.headers["Cache-Control"] = "private, no-store"
-    return response
-
-
 def _form(**sample):
     if request.method == "GET":
         return sample

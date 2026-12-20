@@ -1,6 +1,8 @@
 import {
     STORAGE_KEY, MAX_FILE_BYTES, openProjects, newProject, savePoint, importProject, scalingFields,
 } from "./plc_projects.mjs";
+import {csvTemplate, exportCsv, importCsv} from "./plc_csv.mjs";
+import {decodeFile} from "./file_data.mjs";
 
 const byId = id => document.getElementById(id);
 const form = byId("point-form");
@@ -115,6 +117,7 @@ function render() {
         ? count + (count === 1 ? " point" : " points") + " in " + project.name
         : "No points yet. Add the first tag or import a project.";
     byId("points-table").hidden = count === 0;
+    byId("export-csv").disabled = count === 0;
     const body = byId("points");
     body.replaceChildren();
     project.points.forEach((point, i) => {
@@ -235,14 +238,42 @@ action("delete-project", async () => {
     commit(rest.length ? rest : [newProject()], 0, "Project deleted.");
 });
 
-action("export-project", () => {
-    const blob = new Blob([JSON.stringify(current())], {type: "application/json"});
+function download(blob, name) {
     const link = document.createElement("a");
-    link.download = (current().name.replace(/[^\w-]+/g, "_") || "project") + ".plc.json";
+    link.download = name;
     link.href = URL.createObjectURL(blob);
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function exportPoints(csv) {
+    const name = current().name.replace(/[^\w-]+/g, "_") || "project";
+    if (csv) download(new Blob([exportCsv(current())], {type: "text/csv;charset=utf-8"}), name + ".csv");
+    else download(new Blob([JSON.stringify(current())], {type: "application/json"}), name + ".plc.json");
     notify(dirty ? "Export includes saved points only. Finish the open edit to include it." : "Project export prepared.");
+}
+action("export-project", () => exportPoints(false));
+action("export-csv", () => exportPoints(true));
+action("csv-template", () => download(new Blob([csvTemplate()], {type: "text/csv;charset=utf-8"}), "PLC-template.csv"));
+
+const csvInput = byId("csv-file");
+action("import-csv", () => csvInput.click());
+csvInput.addEventListener("change", async () => {
+    const file = csvInput.files[0];
+    csvInput.value = "";
+    if (!file) return;
+    try {
+        if (file.size > MAX_FILE_BYTES) throw new Error("Choose a CSV file up to 2 MiB.");
+        const project = importCsv(decodeFile(await file.arrayBuffer()), file.name, store.projects);
+        if (!await allowDiscard()) return;
+        const counts = ["DI", "DO", "AI", "AO"].map(type =>
+            project.points.filter(p => p.io_type === type).length + " " + type).join(" · ");
+        const name = await ask("Import I/O list", counts + ". Existing projects will stay unchanged.", "Import", project.name);
+        if (name === null) return;
+        commit([...store.projects, {...project, name}], store.projects.length, "Imported as " + name + ".");
+    } catch (error) {
+        notify(error.message, true);
+    }
 });
 
 action("import-project", () => importInput.click());

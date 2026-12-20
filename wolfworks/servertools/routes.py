@@ -23,12 +23,6 @@ UPS_DEFAULTS = {
 }
 
 
-@servertools_bp.after_request
-def no_cache(response):
-    response.headers["Cache-Control"] = "private, no-store"
-    return response
-
-
 def submitted_rows():
     columns = {field: request.form.getlist(field) for field in EMPTY_ROW}
     size = len(columns["name"])

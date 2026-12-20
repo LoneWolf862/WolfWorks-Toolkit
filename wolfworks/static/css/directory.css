@@ -22,14 +22,13 @@
 }
 .directory {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 1rem;
     row-gap: 1.8rem;
     margin-top: 1.45rem;
 }
 .directory > * { min-width: 0; grid-column: 1/-1; }
-.directory > section[data-family=plc] { grid-column: span 1; }
-.directory > section[data-family=servertools] { grid-column: span 2; }
+.directory > section:is([data-family=plc],[data-family=servertools]) { grid-column: span 1; }
 .tool-section { display: flex; flex-direction: column; }
 .section-heading, .collection-heading { display: flex; align-items: center; gap: .6rem; }
 .section-heading { color: var(--accent); margin: 0 0 .8rem; }
@@ -45,8 +44,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
 }
-[data-family=plc] .tool-grid { grid-template-columns: minmax(0, 1fr); }
-:is([data-family=servertools],[data-family=networking],[data-family=file_formats]) .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:is([data-family=plc],[data-family=servertools],[data-family=networking],[data-family=file_formats]) .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tool-card {
     position: relative;
     min-width: 0;
@@ -84,12 +82,17 @@
 .empty-state p { margin-inline: auto; }
 .empty-state a { display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; font-weight: 600; }
 @container (min-width: 1140px) {
+    /* Allow the last row to fill the space when a category has seven cards. */
+    .tool-section[data-family=electrical] .tool-grid:not(:has(> [hidden])) { display: flex; flex-wrap: wrap; }
+    .tool-section[data-family=electrical] .tool-card { flex: 1 0 calc(25% - .75rem); }
     .directory-intro[data-family=core] + .directory :is([data-family=networking],[data-family=file_formats]) .tool-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@container (max-width: 1139px) {
+    .directory > section:is([data-family=plc],[data-family=servertools]) { grid-column: 1/-1; }
 }
 @container (max-width: 930px) {
     .directory-intro:has(.board) > div { max-width: 60%; }
     .board { right: -4rem; }
-    .directory > section:is([data-family=plc],[data-family=servertools]) { grid-column: 1/-1; }
     .tool-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 @container (max-width: 690px) {

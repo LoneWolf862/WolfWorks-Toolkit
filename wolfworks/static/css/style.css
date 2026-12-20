@@ -1,3 +1,8 @@
+details.formula { margin: 1rem 0 0; border-top: 1px solid var(--line); font-size: .91rem; color: var(--secondary); }
+.formula summary { cursor: pointer; padding: .85rem 0 .2rem; font-weight: 600; color: var(--accent); }
+.formula ol { padding-left: 1.35rem; margin: .6rem 0 .2rem; }
+.formula li + li { margin-top: .75rem; }
+.formula li > span { display: block; font: .88rem/1.6 var(--mono); color: var(--ink); overflow-wrap: anywhere; }
 :root {
     color-scheme: dark;
     --canvas: #111113;

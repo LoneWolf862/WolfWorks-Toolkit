@@ -4,6 +4,7 @@ import pytest
 
 
 CALCULATORS = (
+    "/plc/register-decoder/", "/electrical/unit-converter/",
     "/electrical/ohms-law/", "/electrical/voltage-divider/", "/electrical/adc-dac/",
     "/electrical/analog-scaling/", "/electrical/resistance/", "/electrical/clock-timing/",
     "/networking/", "/networking/subnets/", "/networking/hosts/", "/networking/vlans/",
@@ -17,9 +18,11 @@ def test_projects_serves_a_local_workspace_and_a_fixed_catalog(client):
     assert page.status_code == 200
     assert 'js/projects.mjs' in page.text
     assert 'id="project-workspace"' in page.text
+    assert 'id="group-report"' in page.text and "data-report" in page.text
     assert 'id="save-calculation"' not in page.text
     catalog = page.text.split('id="calculator-catalog">')[1].split("</template>")[0]
     assert catalog.count("data-tool=") == len(CALCULATORS)
+    assert catalog.count("data-local") == 2
     for path in CALCULATORS:
         assert f'href="{path}"' in catalog
     assert client.post("/projects/", data={"name": "private"}).status_code == 405
@@ -29,6 +32,7 @@ def test_projects_serves_a_local_workspace_and_a_fixed_catalog(client):
 def test_calculator_has_one_save_action(client, path):
     html = client.get(path).text
     assert html.count('id="save-calculation"') == 1
+    assert html.count('id="report-calculation"') == 1
     assert html.count('id="workspace-dialog"') == 1
     assert 'js/save_calculation.mjs' in html
     assert 'css/projects.css' in html

@@ -8,6 +8,8 @@ const id = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),
 // Only calculator fields may be replayed. In particular, a backup can never set a
 // URL, submit an export, initiate a rack transfer, or supply arbitrary form keys.
 const fields = new Map([
+    ["plc.register_decoder", "width representation byte_order register_value"],
+    ["electrical.unit_converter", "quantity input_value from_unit to_unit"],
     ["electrical.ohms_law", "voltage current resistance power"],
     ["electrical.voltage_divider", "input_voltage resistor_1 resistor_2"],
     ["electrical.resistance", "configuration resistors"],

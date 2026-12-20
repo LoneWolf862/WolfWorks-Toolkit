@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block title %}PLC I/O Configurator | WolfWorks Engineering Toolkit{% endblock %}
 {% block content %}
+{% include 'plc/_tabs.html' %}
 <div class="plc-editor">
     <h1>PLC I/O Configurator</h1>
-    <p>Plan digital and analog I/O for each machine. Projects stay in this browser profile.
-        Export a backup before clearing site data or changing devices.</p>
+    <p>Projects stay in this browser profile. Anyone using the same profile can see them.
+        Export JSON for a full backup or use CSV for spreadsheets.</p>
     <noscript><p class="error">Enable JavaScript to use the local project editor.</p></noscript>
     <p id="storage-warning" class="error" role="alert" hidden></p>
     <p id="project-message" role="status" aria-live="polite"></p>
@@ -93,6 +94,13 @@
         </section>
         <section class="plc-panel" aria-labelledby="list-title">
             <h2 id="list-title">Configured I/O Points</h2>
+            <div class="project-actions needs-js">
+                <button type="button" id="import-csv">Import CSV</button>
+                <input type="file" id="csv-file" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden>
+                <button type="button" id="export-csv">Export CSV</button>
+                <button type="button" id="csv-template">CSV template</button>
+            </div>
+            <small>Import creates a new project. Files stay in this browser. Use UTF-8 up to 2 MiB.</small>
             <p id="point-count"></p>
             <div class="table-scroll" tabindex="0" role="region" aria-label="Configured points">
                 <table id="points-table" data-scaling-url="{{ url_for('electrical.analog_scaling') }}" hidden>

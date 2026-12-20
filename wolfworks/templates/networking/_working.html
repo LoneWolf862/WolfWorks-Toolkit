@@ -1,0 +1,31 @@
+{% from "_formula.html" import formula %}
+{% if block is defined %}
+    {% set net = block.network %}
+    {{ formula([
+        ("Network = address AND subnet mask", address ~ " AND " ~ net.netmask ~ " = " ~ net.network_address),
+        ("Addresses = 2 raised to the host bit count", "2^(32 − " ~ net.prefixlen ~ ") = " ~ net.num_addresses),
+        ("Usable addresses", net.num_addresses ~ " − 2 = " ~ block.usable if net.prefixlen < 31
+            else "No network or broadcast reservation for this /" ~ net.prefixlen ~ " block. Usable = " ~ block.usable)
+    ]) }}
+{% elif split is defined %}
+    {{ formula([
+        ("Subnet count = 2 raised to the additional prefix bits", "2^(" ~ split.prefix ~ " − " ~ split.parent.prefixlen ~ ") = " ~ split.count),
+        ("Addresses per subnet", "2^(32 − " ~ split.prefix ~ ") = " ~ split.size),
+        ("First block on this page", split.parent.network_address ~ " + " ~ first ~ " × " ~ split.size ~ " addresses → " ~ blocks[0].network)
+    ]) }}
+{% else %}
+    {% set size = plan.vlans[0].lan if plan is defined else lan %}
+    {% set label = "VLAN " ~ plan.vlans[0].vlan_id ~ " · " if plan is defined else "" %}
+    {% set work = [
+        (label ~ "Extra devices, rounded up", "ceil(" ~ size.devices ~ " × " ~ (fields.growth or 0) ~ " / 100) = " ~ size.growth),
+        ("Required hosts = devices + growth + gateway", size.devices ~ " + " ~ size.growth ~ " + " ~ (size.gateway|int) ~ " = " ~ size.required),
+        ("Reserve network and broadcast, then round up to a power of two", size.required ~ " + 2 → " ~ size.size ~ " addresses → /" ~ size.prefix)
+    ] %}
+    {% if plan is defined %}
+        {% set work = work + [
+            ("Allocate each block largest first", (plan.vlans|map(attribute="lan.size")|join(" + ")) ~ " = " ~ plan.allocated ~ " addresses"),
+            ("Addresses remaining", plan.parent.num_addresses ~ " − " ~ plan.allocated ~ " = " ~ plan.remaining)
+        ] %}
+    {% endif %}
+    {{ formula(work) }}
+{% endif %}

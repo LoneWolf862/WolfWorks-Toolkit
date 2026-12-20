@@ -59,6 +59,8 @@
                 <div class="error" role="alert"><strong>Error:</strong> {{ error }}</div>
                 {% elif result %}
                 <section class="result">{% block readings %}{% endblock %}</section>
+                {% from "_formula.html" import formula %}
+                {{ formula(steps) }}
                 {% else %}
                 <p class="result-prompt">{{ prompt|default("Enter the values or try an example to see the result.") }}</p>
                 {% endif %}

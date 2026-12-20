@@ -3,6 +3,7 @@
 {% macro save_control() %}
 <div class="save-control needs-js">
     <a id="saved-context" href="{{ url_for('core.projects') }}" hidden></a>
+    <button type="button" id="report-calculation" disabled>PDF report</button>
     <button type="button" id="save-calculation" disabled title="Calculate a result to save it">
         {{ icon('save',17) }}<span>Save calculation</span>
     </button>

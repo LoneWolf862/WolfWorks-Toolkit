@@ -57,6 +57,8 @@ function previewScale(input, output, inputUnit, outputUnit, forward, valid) {
     const fraction = (value - low) / (high - low);
     const result = output[0] + fraction * (output[1] - output[0]);
     const note = byId("preview-note");
+    const formula = panel.querySelector(".formula");
+    formula.hidden = true;
     panel.hidden = false;
     panel.querySelector("strong").hidden = meter.hidden = true;
     byId("preview-heading").textContent = forward ? "Engineering value" : "Signal value";
@@ -73,6 +75,10 @@ function previewScale(input, output, inputUnit, outputUnit, forward, valid) {
         byId("scale-value").textContent = Number(result.toPrecision(6)) + " " + outputUnit;
         panel.querySelector("strong").hidden = meter.hidden = false;
         meter.value = fraction * 100;
+        const ratio = Number(fraction.toPrecision(10));
+        byId("fraction-step").textContent = "(" + value + " − " + low + ") ÷ (" + high + " − " + low + ") ≈ " + ratio;
+        byId("output-step").textContent = output[0] + " + " + ratio + " × (" + output[1] + " − " + output[0] + ") ≈ " + Number(result.toPrecision(10));
+        formula.hidden = false;
         note.textContent = Number(meter.value.toPrecision(4)) + "% of the input range.";
     }
 }
@@ -111,7 +117,10 @@ if (form.id === "scale-form") {
     const previous = document.querySelector("#scaling-output > .scaling-result:not(#scale-preview), #scaling-output > .error");
     updateReference(!previous);
     function changed() {
-        if (previous) previous.hidden = true;
+        if (previous && !previous.hidden) {
+            if (previous.querySelector("details.formula[open]")) byId("scale-preview").querySelector("details.formula").open = true;
+            previous.hidden = true;
+        }
         updateReference(true);
     }
     form.addEventListener("input", changed);
